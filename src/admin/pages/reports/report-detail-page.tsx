@@ -1,206 +1,252 @@
 import ArrowLeftAdminIcon from '@assets/icons/arrow-left-admin.svg?react';
-import AdminDemographyIcon from '@assets/icons/admin-demography.svg?react';
-import AdminShieldCheckIcon from '@assets/icons/admin-shield-check.svg?react';
-import ChevronDownIcon from '@assets/icons/chevron-down.svg?react';
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { cn } from '@libs/cn';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import axios from 'axios';
+import dayjs from 'dayjs';
+import { type FormEvent, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import {
+  type AdminComplaintDetail,
+  type ComplaintAction,
+  type ComplaintStatus,
+  getAdminComplaint,
+  type UpdateComplaintStatusRequest,
+  updateAdminComplaintStatus,
+} from '../../apis/complaint';
+import { ADMIN_DASHBOARD_QUERY_KEY } from '../../apis/dashboard';
+import { ADMIN_PROJECTS_QUERY_KEY } from '../../apis/project';
 import { AdminPageTitle } from '../../components/common/admin-page-title';
 
-type ReportInfo = {
-  id: string;
-  type: string;
-  reporter: string;
-  reported: string;
-  receivedAt: string;
+const STATUS = { PENDING: '대기', IN_REVIEW: '검토 중', COMPLETED: '처리 완료' };
+const TARGET = { CHAT: '채팅', PROJECT: '프로젝트', DEVELOPER: '개발자' };
+const ACTION: Record<ComplaintAction, string> = {
+  WARNING: '경고',
+  DELETE: '삭제',
+  SUSPEND: '정지',
+  DISMISS: '기각',
+  WITHDRAWN: '대상 탈퇴로 종료',
 };
-
-type ContentMessage = {
-  id: string;
-  sentAt: string;
-  text: string;
+const REASON: Record<string, string> = {
+  ABUSE: '욕설·비방',
+  SPAM: '스팸',
+  FRAUD: '사기',
+  SEXUAL_HARASSMENT: '성희롱',
+  FALSE_INFORMATION: '허위 정보',
+  PRIVACY_VIOLATION: '개인정보 침해',
+  ETC: '기타',
 };
+const CARD = 'rounded-[10px] border border-[var(--ui-200)] bg-[var(--ui-bg)] p-[24px]';
+const FIELD =
+  'Body1 mt-[8px] block w-full rounded-[5px] border border-[var(--ui-200)] bg-[var(--ui-bg)] p-[12px] font-normal';
+const TITLE = 'Headline1 mb-[16px] font-semibold';
 
-const REPORT_INFO: ReportInfo = {
-  id: 'R-1042',
-  type: '채팅',
-  reporter: 'user_12',
-  reported: 'user_88',
-  receivedAt: '26-07-15 16:02',
-};
-
-const CONTENT_MESSAGES: ContentMessage[] = [
-  { id: 'm1', sentAt: '2025-06-02 16:01', text: '이 프로젝트 진짜 별로네' },
-  { id: 'm2', sentAt: '2025-06-02 16:01', text: '이 프로젝트 진짜 별로네' },
-  { id: 'm3', sentAt: '2025-06-02 16:01', text: '이 프로젝트 진짜 별로네' },
-];
-
-const STATUS_OPTIONS = ['대기', '검토중', '처리 완료'] as const;
-const ACTION_OPTIONS = ['경고', '삭제', '정지', '기각'] as const;
-
-type ActionOption = (typeof ACTION_OPTIONS)[number];
-
-const CARD_CLASS = 'rounded-[10px] border border-[var(--ui-200)] bg-[var(--ui-bg)] p-[24px]';
-const SECTION_TITLE_CLASS = 'Headline1 font-semibold text-[var(--ui-1000)]';
-
-function InfoCell({ label, value }: { label: string; value: string }) {
+function ComplaintForm({ report }: { report: AdminComplaintDetail }) {
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const [status, setStatus] = useState(report.status);
+  const [action, setAction] = useState<ComplaintAction | ''>(
+    report.respondentWithdrawn ? 'WITHDRAWN' : (report.action ?? ''),
+  );
+  const [reason, setReason] = useState(report.resolutionReason ?? '');
+  const [summary, setSummary] = useState(report.notifySummary ?? '');
+  const save = useMutation({
+    mutationFn: (body: UpdateComplaintStatusRequest) =>
+      updateAdminComplaintStatus(report.complaintId, body),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['admin', 'complaints'] });
+      void queryClient.invalidateQueries({ queryKey: ADMIN_DASHBOARD_QUERY_KEY });
+      void queryClient.invalidateQueries({ queryKey: ['admin', 'members'] });
+      void queryClient.invalidateQueries({ queryKey: ADMIN_PROJECTS_QUERY_KEY });
+      navigate('/admin/reports');
+    },
+  });
+  const complete = status === 'COMPLETED';
+  const actions = (Object.keys(ACTION) as ComplaintAction[]).filter((item) =>
+    report.respondentWithdrawn
+      ? item === 'WITHDRAWN'
+      : item !== 'WITHDRAWN' && (item !== 'DELETE' || report.targetType !== 'DEVELOPER'),
+  );
+  const changed =
+    status !== report.status ||
+    reason.trim() !== (report.resolutionReason ?? '') ||
+    (complete && (action !== report.action || summary.trim() !== (report.notifySummary ?? '')));
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (save.isPending || !changed) return;
+    let body: UpdateComplaintStatusRequest;
+    if (status === 'COMPLETED') {
+      if (!action || !actions.includes(action) || !reason.trim() || !summary.trim()) return;
+      body = { status, action, reason: reason.trim(), notifySummary: summary.trim() };
+    } else {
+      body = { status, reason: reason.trim() || undefined };
+    }
+    if (
+      report.status === 'COMPLETED' &&
+      !window.confirm('이미 처리한 신고입니다. 변경 사항을 저장할까요?')
+    )
+      return;
+    save.mutate(body);
+  }
   return (
-    <div className="flex items-center gap-[16px] border-[var(--ui-200)] border-b px-[16px] py-[13px]">
-      <span className="Body1 w-[64px] shrink-0 font-semibold text-[var(--ui-1000)]">{label}</span>
-      <span className="Body1 font-normal text-[var(--ui-1000)]">{value}</span>
-    </div>
+    <form className={CARD} onSubmit={submit}>
+      <fieldset className="flex flex-col gap-[20px]" disabled={save.isPending}>
+        <label className="Headline1 font-semibold">
+          처리 상태
+          <select
+            className={FIELD}
+            value={status}
+            onChange={(e) => setStatus(e.target.value as ComplaintStatus)}
+          >
+            {Object.entries(STATUS).map(([key, label]) => (
+              <option key={key} value={key}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+        {complete && (
+          <label className="Headline1 font-semibold">
+            세부 액션
+            <select
+              required
+              className={FIELD}
+              value={action}
+              onChange={(e) => setAction(e.target.value as ComplaintAction)}
+            >
+              <option value="">선택해주세요</option>
+              {actions.map((item) => (
+                <option key={item} value={item}>
+                  {ACTION[item]}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        <label className="Headline1 font-semibold">
+          내부 처리 사유
+          <textarea
+            className={FIELD}
+            rows={4}
+            required={complete}
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+          />
+        </label>
+        {complete && (
+          <label className="Headline1 font-semibold">
+            통보용 사유 요약
+            <textarea
+              className={FIELD}
+              rows={3}
+              required
+              maxLength={500}
+              value={summary}
+              onChange={(e) => setSummary(e.target.value)}
+              placeholder="신고자와 피신고자에게 전달됩니다. 신고자를 식별할 정보와 제재 내용은 제외해주세요."
+            />
+          </label>
+        )}
+        {save.isError && (
+          <p role="alert" className="Body1 text-[var(--negative-text)]">
+            {(axios.isAxiosError(save.error) && save.error.response?.data?.message) ||
+              '신고 처리 상태를 저장하지 못했습니다.'}
+          </p>
+        )}
+        <button
+          className="Heading2 h-[52px] rounded-[12px] bg-[#4e49ff] text-white disabled:opacity-50"
+          type="submit"
+          disabled={!changed || (complete && (!action || !reason.trim() || !summary.trim()))}
+        >
+          {save.isPending ? '저장 중…' : '저장'}
+        </button>
+      </fieldset>
+    </form>
   );
 }
 
 export default function ReportDetailPage() {
-  const [status, setStatus] = useState<(typeof STATUS_OPTIONS)[number]>('대기');
-  const [selectedAction, setSelectedAction] = useState<ActionOption>('삭제');
-  const [reason, setReason] = useState('');
-
+  const { reportId } = useParams();
+  const id = Number(reportId);
+  const validId = Number.isSafeInteger(id) && id > 0;
+  const { data, isError, isPending, refetch } = useQuery({
+    queryKey: ['admin', 'complaints', 'detail', id],
+    queryFn: () => getAdminComplaint(id),
+    enabled: validId,
+  });
   return (
     <section>
       <Link
-        className="Body1 inline-flex cursor-pointer items-center gap-[6px] font-medium text-[1.5rem] text-[var(--ui-700)] no-underline hover:text-[var(--ui-1000)]"
+        className="Body1 inline-flex items-center gap-[6px] text-[var(--ui-700)]"
         to="/admin/reports"
       >
-        <ArrowLeftAdminIcon
-          aria-hidden="true"
-          className="[&_path]:!fill-current h-[18px] w-[18px] shrink-0"
-        />
-        신고 목록으로
+        <ArrowLeftAdminIcon aria-hidden="true" className="size-[18px]" /> 신고 목록으로
       </Link>
-
       <AdminPageTitle className="mt-[8px]" title="신고 상세/처리" />
-
-      <div className="mt-[28px] grid grid-cols-1 gap-[24px] lg:grid-cols-2">
-        <div className="flex flex-col gap-[24px]">
-          <div
-            className={cn(
-              CARD_CLASS,
-              'border-[rgba(135,157,255,0.65)]',
-            )}
-          >
-            <h2 className={SECTION_TITLE_CLASS}>신고 정보</h2>
-
-            <div className="mt-[16px] overflow-hidden rounded-[8px] border border-[var(--ui-200)]">
-              <div className="grid grid-cols-2">
-                <div className="border-[var(--ui-200)] border-r">
-                  <InfoCell label="신고 ID" value={REPORT_INFO.id} />
-                </div>
-                <InfoCell label="유형" value={REPORT_INFO.type} />
-                <div className="border-[var(--ui-200)] border-r">
-                  <InfoCell label="신고자" value={REPORT_INFO.reporter} />
-                </div>
-                <InfoCell label="피신고자" value={REPORT_INFO.reported} />
-              </div>
-              <div className="flex items-center gap-[16px] px-[16px] py-[13px]">
-                <span className="Body1 w-[64px] shrink-0 font-semibold text-[var(--ui-1000)]">
-                  접수일시
-                </span>
-                <span className="Body1 font-normal text-[var(--ui-1000)]">
-                  {REPORT_INFO.receivedAt}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <div className={CARD_CLASS}>
-            <h2 className={SECTION_TITLE_CLASS}>관련 콘텐츠 원문</h2>
-
-            <ul className="mt-[16px] flex flex-col gap-[14px]">
-              {CONTENT_MESSAGES.map((message) => (
-                <li className="flex items-center gap-[16px]" key={message.id}>
-                  <time className="Label1 shrink-0 font-normal text-[var(--ui-1000)]">
-                    {message.sentAt}
-                  </time>
-                  <p className="Label1 flex-1 rounded-[10px] border border-[var(--ui-200)] bg-[var(--ui-50)] px-[16px] py-[8px] font-normal text-[var(--ui-1000)]">
-                    {message.text}
-                  </p>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div className={CARD_CLASS}>
-            <h2 className={SECTION_TITLE_CLASS}>피신고자 누적 신고/제제 이력</h2>
-
-            <div className="mt-[16px] grid grid-cols-2 gap-[16px]">
-              <div className="flex items-center justify-center gap-[8px] rounded-[10px] border border-[var(--ui-200)] px-[16px] py-[18px]">
-                <AdminDemographyIcon aria-hidden="true" className="size-[24px] shrink-0" />
-                <span className="Body1 font-semibold text-[var(--ui-1000)]">누적신고</span>
-                <span className="Body1 font-normal text-[var(--ui-1000)]">2건</span>
-              </div>
-              <div className="flex items-center justify-center gap-[8px] rounded-[10px] border border-[var(--ui-200)] px-[16px] py-[18px]">
-                <AdminShieldCheckIcon aria-hidden="true" className="size-[24px] shrink-0" />
-                <span className="Body1 font-semibold text-[var(--ui-1000)]">최근 제재 없음</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className={cn(CARD_CLASS, 'flex flex-col')}>
-          <h2 className={SECTION_TITLE_CLASS}>처리 상태</h2>
-
-          <div className="relative mt-[16px]">
-            <select
-              className="Body1 h-[50px] w-full cursor-pointer appearance-none rounded-[5px] border border-[var(--ui-200)] bg-[var(--ui-bg)] pr-[40px] pl-[16px] font-medium text-[var(--ui-800)] outline-none focus:border-[#4e49ff]"
-              onChange={(event) => setStatus(event.target.value as (typeof STATUS_OPTIONS)[number])}
-              value={status}
-            >
-              {STATUS_OPTIONS.map((option) => (
-                <option key={option} value={option}>
-                  {option}
-                </option>
-              ))}
-            </select>
-            <ChevronDownIcon
-              aria-hidden="true"
-              className="pointer-events-none absolute top-1/2 right-[16px] h-[8px] w-[14px] -translate-y-1/2 [&_path]:stroke-[var(--ui-400)]"
-            />
-          </div>
-
-          <h2 className={cn(SECTION_TITLE_CLASS, 'mt-[28px]')}>세부 액션</h2>
-
-          <div className="mt-[16px] flex overflow-hidden rounded-[5px] border border-[var(--ui-200)]">
-            {ACTION_OPTIONS.map((action, index) => {
-              const isSelected = action === selectedAction;
-
-              return (
-                <button
-                  className={cn(
-                    'Body1 h-[50px] flex-1 cursor-pointer font-medium transition-colors',
-                    index > 0 && 'border-[var(--ui-200)] border-l',
-                    isSelected
-                      ? 'bg-[#4e49ff] text-white'
-                      : 'bg-[var(--ui-bg)] text-[var(--ui-800)] hover:bg-[var(--ui-50)]',
-                  )}
-                  key={action}
-                  onClick={() => setSelectedAction(action)}
-                  type="button"
-                >
-                  {action}
-                </button>
-              );
-            })}
-          </div>
-
-          <h2 className={cn(SECTION_TITLE_CLASS, 'mt-[28px]')}>처리 사유</h2>
-
-          <textarea
-            className="Body1 mt-[16px] h-[243px] w-full resize-none rounded-[5px] border border-[var(--ui-200)] bg-[var(--ui-bg)] px-[16px] py-[14px] font-normal text-[var(--ui-1000)] outline-none placeholder:text-[var(--ui-300)] focus:border-[#4e49ff]"
-            onChange={(event) => setReason(event.target.value)}
-            placeholder="처리 사유를 입력해주세요."
-            value={reason}
-          />
-
-          <button
-            className="Heading2 mt-[24px] h-[56px] w-full cursor-pointer rounded-[12px] bg-[#4e49ff] font-medium text-white transition-colors hover:bg-[#3e39e8]"
-            type="button"
-          >
-            저장
+      {!validId ? (
+        <p>올바르지 않은 신고 ID입니다.</p>
+      ) : isError ? (
+        <p role="alert">
+          신고를 불러오지 못했습니다.{' '}
+          <button type="button" className="underline" onClick={() => void refetch()}>
+            다시 조회
           </button>
+        </p>
+      ) : isPending ? (
+        <p>신고를 불러오는 중입니다.</p>
+      ) : (
+        <div className="mt-[28px] grid items-start gap-[24px] lg:grid-cols-2">
+          <div className="grid gap-[24px]">
+            <div className={CARD}>
+              <h2 className={TITLE}>신고 정보</h2>
+              <dl className="Body1 grid grid-cols-[auto_1fr] gap-x-[16px] gap-y-[8px]">
+                <dt>신고 ID</dt>
+                <dd>{data.complaintId}</dd>
+                <dt>유형</dt>
+                <dd>{TARGET[data.targetType]}</dd>
+                <dt>신고자</dt>
+                <dd>{data.complainantNickname}</dd>
+                <dt>피신고자</dt>
+                <dd>
+                  {data.respondentNickname}
+                  {data.respondentWithdrawn && ' (탈퇴)'}
+                </dd>
+                <dt>접수일시</dt>
+                <dd>{dayjs(data.createdAt).format('YYYY-MM-DD HH:mm')}</dd>
+                <dt>신고 사유</dt>
+                <dd>{REASON[data.reasonCode] ?? data.reasonCode}</dd>
+                <dt>상세 내용</dt>
+                <dd className="whitespace-pre-wrap break-words">{data.detail || '미작성'}</dd>
+                {data.resolvedAt && (
+                  <>
+                    <dt>처리일시</dt>
+                    <dd>{dayjs(data.resolvedAt).format('YYYY-MM-DD HH:mm')}</dd>
+                  </>
+                )}
+              </dl>
+            </div>
+            <div className={CARD}>
+              <h2 className={TITLE}>관련 콘텐츠 원문</h2>
+              <p className="Body1 whitespace-pre-wrap break-words">
+                {data.content || '표시할 콘텐츠가 없습니다.'}
+              </p>
+            </div>
+            <div className={CARD}>
+              <h2 className={TITLE}>피신고자 신고·제재 이력</h2>
+              <p>누적 신고 {data.respondentComplaintCount.toLocaleString('ko-KR')}건</p>
+              <ul className="Body1 mt-[12px] grid gap-[8px]">
+                {data.respondentHistory.map((entry) => (
+                  <li key={entry.complaintId}>
+                    <Link className="underline" to={`/admin/reports/${entry.complaintId}`}>
+                      #{entry.complaintId} · {TARGET[entry.targetType]} · {STATUS[entry.status]}
+                      {entry.action && ` · ${ACTION[entry.action]}`}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+          <ComplaintForm key={data.complaintId} report={data} />
         </div>
-      </div>
+      )}
     </section>
   );
 }
