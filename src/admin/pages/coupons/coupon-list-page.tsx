@@ -121,7 +121,7 @@ export default function CouponListPage() {
   const coupons =
     data?.content.map((coupon) => toCouponListRow(coupon, usageByCouponId.get(coupon.couponId))) ??
     [];
-  const totalPages = data?.totalPages ?? data?.page?.totalPages ?? 1;
+  const totalPages = data?.totalPages ?? (typeof data?.page === 'object' ? data.page?.totalPages : undefined) ?? 1;
   const emptyMessage = isPending
     ? '쿠폰 목록을 불러오는 중입니다.'
     : isError
