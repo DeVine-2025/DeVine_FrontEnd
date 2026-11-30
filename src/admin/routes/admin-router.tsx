@@ -7,7 +7,6 @@ import CouponCreatePage from '../pages/coupons/coupon-create-page';
 import CouponListPage from '../pages/coupons/coupon-list-page';
 import AdminDashboardPage from '../pages/dashboard/admin-dashboard-page';
 import NoticeCreatePage from '../pages/notices/notice-create-page';
-import NoticeDetailPage from '../pages/notices/notice-detail-page';
 import NoticeListPage from '../pages/notices/notice-list-page';
 import PaymentDetailPage from '../pages/payments/payment-detail-page';
 import PaymentListPage from '../pages/payments/payment-list-page';

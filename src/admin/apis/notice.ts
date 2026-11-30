@@ -1,6 +1,8 @@
 import type { ApiResponse } from '@apis/base/api';
 import { axiosInstance } from '@apis/instance';
 
+export const ADMIN_NOTICES_QUERY_KEY = ['admin', 'notices'] as const;
+
 export type AdminNoticeDisplayStatus = 'HIDDEN' | 'SCHEDULED' | 'DISPLAYING' | 'ENDED';
 
 export type AdminNoticeListItem = {
@@ -14,6 +16,8 @@ export type AdminNoticeListItem = {
   createdAt: string;
   updatedAt: string;
 };
+
+export type AdminNotice = AdminNoticeListItem;
 
 export type AdminNoticePage = {
   content: AdminNoticeListItem[];
