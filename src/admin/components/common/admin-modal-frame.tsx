@@ -1,6 +1,5 @@
-import { cn } from '@libs/cn';
 import type { ReactNode } from 'react';
-
+import { cn } from '@libs/cn';
 const sizes = {
   notice: 'max-h-[90vh] max-w-[680px] overflow-y-auto lg:max-2xl:max-w-[620px]',
   coupon: 'max-h-[90vh] max-w-[640px] overflow-y-auto lg:max-2xl:max-w-[580px]',

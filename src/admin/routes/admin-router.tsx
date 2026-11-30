@@ -2,11 +2,11 @@ import { Navigate, type RouteObject } from 'react-router-dom';
 import { AdminApp } from '../app/admin-app';
 import { AdminLayout } from '../layouts/admin-layout';
 import ContentListPage from '../pages/contents/content-list-page';
+import NoticeDetailPage from '../pages/contents/notice-detail-page';
 import CouponCreatePage from '../pages/coupons/coupon-create-page';
 import CouponListPage from '../pages/coupons/coupon-list-page';
 import AdminDashboardPage from '../pages/dashboard/admin-dashboard-page';
 import NoticeCreatePage from '../pages/notices/notice-create-page';
-import NoticeDetailPage from '../pages/notices/notice-detail-page';
 import NoticeListPage from '../pages/notices/notice-list-page';
 import PaymentDetailPage from '../pages/payments/payment-detail-page';
 import PaymentListPage from '../pages/payments/payment-list-page';
@@ -45,6 +45,7 @@ export const adminRoutes: RouteObject[] = [
           { path: 'notices/new', element: <NoticeCreatePage /> },
           { path: 'notices/:noticeId', element: <NoticeDetailPage /> },
           { path: 'contents', element: <ContentListPage /> },
+          { path: 'contents/notices/:noticeId', element: <NoticeDetailPage /> },
           { path: 'settings', element: <SystemSettingPage /> },
         ],
       },

@@ -1,7 +1,7 @@
-import Pagination from '@components/common/Pagination';
 import { useQuery } from '@tanstack/react-query';
 import dayjs from 'dayjs';
 import { useEffect, useRef, useState } from 'react';
+import Pagination from '@components/common/Pagination';
 import {
   type AdminComplaintListItem,
   type ComplaintStatus,
@@ -360,7 +360,9 @@ export default function ReportListPage() {
           />
         </AdminFilterBar>
       }
-      footer={<Pagination page={page} totalPages={totalPages} onChange={setPage} maxButtons={5} />}
+      footer={
+        <Pagination page={page} totalPages={totalPages} onChange={setPage} maxButtons={5} />
+      }
       title="신고 목록"
     >
       <AdminTable

@@ -203,8 +203,14 @@ export default function UserDetailPage() {
                 <p>결제 요약을 확인할 수 없습니다.</p>
               )}
             </div>
+              <div className={CARD_CLASS}>
+              <h2 className={SECTION_TITLE_CLASS}>신고/제재 이력</h2>
+              <Link className="Body1 underline" to="/admin/reports">
+                신고 목록으로
+              </Link>
+            </div>
           </div>
-
+     
           <div className="flex flex-col gap-[24px] self-start lg:max-2xl:gap-[18px] lg:max-2xl:p-[18px]">
             <div className={cn(CARD_CLASS, 'flex h-fit flex-col')}>
               <h2 className={SECTION_TITLE_CLASS}>계정 상태 변경</h2>

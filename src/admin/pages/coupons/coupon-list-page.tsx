@@ -1,8 +1,8 @@
-import Pagination from '@components/common/Pagination';
 import { useQuery } from '@tanstack/react-query';
 import dayjs from 'dayjs';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import Pagination from '@components/common/Pagination';
 import {
   type AdminCoupon,
   type AdminCouponUsage,
@@ -121,7 +121,7 @@ export default function CouponListPage() {
   const coupons =
     data?.content.map((coupon) => toCouponListRow(coupon, usageByCouponId.get(coupon.couponId))) ??
     [];
-  const totalPages = data?.totalPages ?? 1;
+  const totalPages = data?.totalPages ?? (typeof data?.page === 'object' ? data.page?.totalPages : undefined) ?? 1;
   const emptyMessage = isPending
     ? '쿠폰 목록을 불러오는 중입니다.'
     : isError
@@ -138,22 +138,26 @@ export default function CouponListPage() {
           쿠폰 생성
         </Link>
       }
-      footer={<Pagination page={page} totalPages={totalPages} onChange={setPage} maxButtons={5} />}
+      footer={
+        <Pagination page={page} totalPages={totalPages} onChange={setPage} maxButtons={5} />
+      }
       title="쿠폰 목록 / 현황"
     >
-      {isUsageError && (
-        <p className="Body1 mb-[12px] text-center text-[var(--negative-text)]">
-          사용 현황을 불러오지 못해 쿠폰 목록 기준으로 표시합니다.
-        </p>
-      )}
-      <AdminTable
-        ariaLabel="쿠폰 목록"
-        columns={COUPON_COLUMNS}
-        data={coupons}
-        emptyMessage={emptyMessage}
-        getRowHref={(coupon) => `/admin/coupons/${coupon.id}/edit`}
-        getRowKey={(coupon) => coupon.id}
-      />
+      <>
+        {isUsageError && (
+          <p className="Body1 mb-[12px] text-center text-[var(--negative-text)]">
+            사용 현황을 불러오지 못해 쿠폰 목록 기준으로 표시합니다.
+          </p>
+        )}
+        <AdminTable
+          ariaLabel="쿠폰 목록"
+          columns={COUPON_COLUMNS}
+          data={coupons}
+          emptyMessage={emptyMessage}
+          getRowHref={(coupon) => `/admin/coupons/${coupon.id}/edit`}
+          getRowKey={(coupon) => coupon.id}
+        />
+      </>
     </AdminListLayout>
   );
 }

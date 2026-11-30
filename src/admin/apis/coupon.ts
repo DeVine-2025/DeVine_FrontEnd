@@ -29,8 +29,8 @@ export type AdminCoupon = {
 
 export type AdminCouponPage = {
   content: AdminCoupon[];
-  page: number;
-  totalPages: number;
+  page?: number | { totalPages?: number };
+  totalPages?: number;
 };
 
 export type CreateAdminCouponRequest = {
