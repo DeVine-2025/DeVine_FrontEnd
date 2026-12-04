@@ -1,4 +1,6 @@
-import { deleteBookmark, getBookmarks } from '@apis/bookmarks';
+import type { CreateBookmarkBody } from '@apis/bookmarks';
+import { useBookmarks, useChangeBookmark } from '@hooks/useBookmarks';
+import { useQueries } from '@tanstack/react-query';
 import { getMemberProfileByNickname } from '@apis/members';
 import { getMemberTechStacks } from '@apis/myInfo/my-info.queries';
 import { getProjectDetail } from '@apis/project-detail';
@@ -15,8 +17,7 @@ import type { ProjectCardData } from '@components/cards/card-types';
 import { DOMAIN_OPTIONS, DOMAIN_REVERSE_MAP, type Domain } from '@constants/domain';
 import defaultProjectImage from '@assets/images/devine-symbol.png';
 import { useMockData } from '../../shared/config/data-mode';
-import type { ProjectItem } from '@t/project/api';
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 const API_BASE = import.meta.env.DEV ? '' : (import.meta.env.VITE_API_BASE_URL ?? '');
@@ -45,20 +46,6 @@ function toDeveloperCard(
 
 type TabKind = 'project' | 'developer';
 
-type BookmarkedProject = {
-  bookmarkId: number;
-  createdAt: string;
-  targetId: number;
-  project: ProjectItem | null;
-};
-
-type BookmarkedDeveloper = {
-  bookmarkId: number;
-  createdAt: string;
-  targetId?: number;
-  targetNickname?: string;
-};
-
 type DeveloperProfile = {
   imageUrl: string | null;
   body?: string | null;
@@ -68,71 +55,37 @@ type DeveloperProfile = {
 
 const MyInfoBookmark = ({ embedded = false }: { embedded?: boolean }) => {
   const navigate = useNavigate();
-  const { getToken } = useAuth();
+  const { getToken, isSignedIn, userId } = useAuth();
   const [activeTab, setActiveTab] = useState<TabKind>('project');
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState('newest');
   const [sampleProjects, setSampleProjects] = useState(() => featuredProjects.slice(0, 3));
   const [sampleDevelopers, setSampleDevelopers] = useState(() => recommendedDevelopers.slice(0, 3));
   const [samplePreview, setSamplePreview] = useState<HomeProject | HomeDeveloper | null>(null);
-  const [projects, setProjects] = useState<BookmarkedProject[]>([]);
-  const [developers, setDevelopers] = useState<BookmarkedDeveloper[]>([]);
+  const bookmarkQuery = useBookmarks();
+  const saveBookmark = useChangeBookmark();
   const [developerProfiles, setDeveloperProfiles] = useState<Record<string, DeveloperProfile>>({});
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const loadBookmarks = useCallback(async () => {
-    const token = await getToken();
-    if (!token) {
-      setError('로그인이 필요합니다.');
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    setError(null);
-    try {
-      const list = await getBookmarks(token);
-      const sorted = [...list].sort(
-        (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
-      );
-      const projectBookmarks = sorted.filter((b) => b.targetType === 'PROJECT');
-      const devBookmarks = sorted.filter((b) => b.targetType === 'DEVELOPER');
-
-      setDevelopers(
-        devBookmarks.map((b) => ({
-          bookmarkId: b.bookmarkId,
-          createdAt: b.createdAt,
-          targetId: b.targetId,
-          targetNickname: b.targetNickname,
-        })),
-      );
-
-      const projectWithId = projectBookmarks.filter(
-        (b): b is typeof b & { targetId: number } => b.targetId != null,
-      );
-      setProjects(
-        projectWithId.map((b) => ({
-          bookmarkId: b.bookmarkId,
-          createdAt: b.createdAt,
-          targetId: b.targetId,
-          project: null,
-        })),
-      );
-
-      const details = await Promise.all(
-        projectWithId.map((b) => getProjectDetail(b.targetId, token).catch(() => null)),
-      );
-      setProjects((prev) => prev.map((p, i) => ({ ...p, project: details[i] ?? null })));
-    } catch (e) {
-      setError(e instanceof Error ? e.message : '북마크를 불러오지 못했습니다.');
-    } finally {
-      setLoading(false);
-    }
-  }, [getToken]);
-
-  useEffect(() => {
-    loadBookmarks();
-  }, [loadBookmarks]);
+  const projectBookmarks = (bookmarkQuery.data ?? []).filter(
+    (item): item is typeof item & { targetId: number } => item.targetType === 'PROJECT' && item.targetId != null,
+  );
+  const developers = useMemo(
+    () => (bookmarkQuery.data ?? []).filter(item => item.targetType === 'DEVELOPER'),
+    [bookmarkQuery.data],
+  );
+  const projectDetails = useQueries({
+    queries: projectBookmarks.map(({ targetId }) => ({
+      queryKey: ['bookmark-project-detail', userId, targetId],
+      queryFn: async () => getProjectDetail(targetId, await getToken()),
+    })),
+  });
+  const projects = projectBookmarks.map((bookmark, index) => ({
+    ...bookmark,
+    project: projectDetails[index].data ?? null,
+  }));
+  const loading = Boolean(isSignedIn) && (
+    bookmarkQuery.isPending || (activeTab === 'project' && projectDetails.some(detail => detail.isPending))
+  );
+  const error = !isSignedIn || (bookmarkQuery.isError && !bookmarkQuery.data);
 
   useEffect(() => {
     const nicknames = developers
@@ -176,39 +129,11 @@ const MyInfoBookmark = ({ embedded = false }: { embedded?: boolean }) => {
     };
   }, [developers, getToken]);
 
-  const handleRemoveProjectBookmark = useCallback(
-    async (bookmarkId: number) => {
-      const token = await getToken();
-      if (!token) return;
-      const removed = projects.find((p) => p.bookmarkId === bookmarkId);
-      setProjects((prev) => prev.filter((p) => p.bookmarkId !== bookmarkId));
-      try {
-        await deleteBookmark(bookmarkId, token);
-      } catch (e) {
-        console.error(e);
-        if (removed)
-          setProjects((prev) => [...prev, removed].sort((a, b) => a.bookmarkId - b.bookmarkId));
-      }
-    },
-    [getToken, projects],
-  );
-
-  const handleRemoveDeveloperBookmark = useCallback(
-    async (bookmarkId: number) => {
-      const token = await getToken();
-      if (!token) return;
-      const removed = developers.find((d) => d.bookmarkId === bookmarkId);
-      setDevelopers((prev) => prev.filter((d) => d.bookmarkId !== bookmarkId));
-      try {
-        await deleteBookmark(bookmarkId, token);
-      } catch (e) {
-        console.error(e);
-        if (removed)
-          setDevelopers((prev) => [...prev, removed].sort((a, b) => a.bookmarkId - b.bookmarkId));
-      }
-    },
-    [getToken, developers],
-  );
+  const removeBookmark = async (target: CreateBookmarkBody, bookmarkId: number) => {
+    const token = await getToken();
+    if (!token) throw new Error('북마크를 변경하려면 로그인해 주세요.');
+    await saveBookmark(target, false, bookmarkId, token);
+  };
 
   const searchTerm = query.trim().toLocaleLowerCase('ko-KR');
   const matchesSearch = (value?: string | null) =>
@@ -310,7 +235,7 @@ const MyInfoBookmark = ({ embedded = false }: { embedded?: boolean }) => {
       )}
 
       {loading && <CardLoading kind={activeTab === 'project' ? 'project' : 'developer'} view="list" />}
-      {error && <div role="alert" className="bookmark-load-error">실제 북마크를 불러오지 못했어요. <button type="button" onClick={() => void loadBookmarks()}>다시 시도</button></div>}
+      {error && <div role="alert" className="bookmark-load-error">실제 북마크를 불러오지 못했어요. <button type="button" onClick={() => void bookmarkQuery.refetch()}>다시 시도</button></div>}
 
       {!loading && !error && activeTab === 'project' && (
         <div className="bookmark-sample-list">
@@ -349,7 +274,7 @@ const MyInfoBookmark = ({ embedded = false }: { embedded?: boolean }) => {
                   date: project.recruitmentDeadline ?? '',
                 },
                 status: project.status === 'RECRUITING' ? 'recruiting' : null,
-                description: project.content?.replace(/<[^>]*>/g, '').trim() ?? '',
+                description: project.summary?.trim() ?? '',
                 techStacks: [...new Set(positions.flatMap(position =>
                   (position.techStacks ?? []).map(stack => stack.techStackName ?? stack.techStack ?? '').filter(Boolean),
                 ))],
@@ -362,7 +287,7 @@ const MyInfoBookmark = ({ embedded = false }: { embedded?: boolean }) => {
                   project={card}
                   saved
                   variant="list"
-                  onBookmarkChange={(next) => { if (!next) void handleRemoveProjectBookmark(bookmarkId); }}
+                  onBookmarkChange={next => next ? undefined : removeBookmark({ targetType: 'PROJECT', targetId }, bookmarkId)}
                   onOpen={() => navigate('/project/' + targetId)}
                 />
               );
@@ -394,7 +319,9 @@ const MyInfoBookmark = ({ embedded = false }: { embedded?: boolean }) => {
                   pending={false}
                   variant="list"
                   showProfileLink={Boolean(targetNickname?.trim())}
-                  onBookmarkChange={next => { if (!next) void handleRemoveDeveloperBookmark(bookmarkId); }}
+                  onBookmarkChange={next => !next && targetNickname
+                    ? removeBookmark({ targetType: 'DEVELOPER', targetNickname }, bookmarkId)
+                    : undefined}
                 />
               );
             })

@@ -11,6 +11,9 @@ export type WeeklyBestProjectPosition = {
 export type WeeklyBestProject = {
   projectId: number;
   title: string;
+  summary?: string | null;
+  status?: string;
+  recruitmentDeadline?: string;
   projectFieldName: string;
   categoryName: string;
   modeName: string;

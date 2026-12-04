@@ -1,9 +1,9 @@
 import { applyProject, getMyApplyStatus, updateMyApply } from '@apis/apply';
-import { createBookmark, deleteBookmark, getBookmarks } from '@apis/bookmarks';
+import { useBookmarks, useChangeBookmark } from '@hooks/useBookmarks';
 import { getMemberProfileByNickname } from '@apis/members';
 import { cancelMyApply, getProjectDetail, type ProjectStatus, updateProjectStatus } from '@apis/project-detail';
 import { useAuth, useUser } from '@clerk/clerk-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   type ProjectDetailInfo,
@@ -34,79 +34,39 @@ export function useProjectDetail() {
   const [creatorProfileImage, setCreatorProfileImage] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [imageLightboxIndex, setImageLightboxIndex] = useState<number | null>(null);
-  const [bookmarkState, setBookmarkState] = useState<{
-    bookmarked: boolean;
-    bookmarkId?: number;
-  }>({ bookmarked: false });
+  const [sampleBookmarked, setSampleBookmarked] = useState(false);
+  const bookmarks = useBookmarks({ enabled: !sampleProject });
+  const saveBookmark = useChangeBookmark();
+  const savedBookmark = bookmarks.data?.find(item => item.targetType === 'PROJECT' && item.targetId === Number(projectId));
+  const bookmarkState = {
+    bookmarked: sampleProject ? sampleBookmarked : Boolean(savedBookmark),
+    bookmarkId: savedBookmark?.bookmarkId,
+  };
   const [projectStatus, setProjectStatus] = useState<ProjectStatus | null>(null);
   const [isStatusMenuOpen, setIsStatusMenuOpen] = useState(false);
   const [isStatusUpdating, setIsStatusUpdating] = useState(false);
   const statusMenuRef = useRef<HTMLDivElement>(null);
 
-  /** 사용자가 북마크 버튼을 눌렀으면, fetch 결과로 덮어쓰지 않음 (색 유지) */
-  const userDidChangeBookmarkRef = useRef(false);
-  const prevProjectIdRef = useRef<string | undefined>(undefined);
-
-  // ── Bookmark ──
-  const handleBookmarkChange = useCallback(
-    async (next: boolean) => {
-      if (!projectId) return;
-      if (sampleProject) { setBookmarkState({ bookmarked: next }); return; }
-      if (isLoaded && !isSignedIn) {
-        setIsLoginModalOpen(true);
-        return;
-      }
-      const token = await getToken();
-      if (!token) {
-        setIsLoginModalOpen(true);
-        return;
-      }
-      const targetId = Number(projectId);
-      if (Number.isNaN(targetId)) return;
-      const prevBookmarked = bookmarkState.bookmarked;
-      const prevBookmarkId = bookmarkState.bookmarkId;
-      userDidChangeBookmarkRef.current = true;
-      if (next) {
-        setBookmarkState({ bookmarked: true, bookmarkId: undefined });
-        setApiProject((prev) =>
-          prev ? { ...prev, bookmarked: true, bookmarkId: undefined } : null,
-        );
-      } else {
-        if (prevBookmarkId == null) return;
-        setBookmarkState({ bookmarked: false, bookmarkId: undefined });
-        setApiProject((prev) =>
-          prev ? { ...prev, bookmarked: false, bookmarkId: undefined } : null,
-        );
-      }
-      try {
-        if (next) {
-          const { bookmarkId } = await createBookmark({ targetType: 'PROJECT', targetId }, token);
-          setBookmarkState({ bookmarked: true, bookmarkId });
-          setApiProject((prev) => (prev ? { ...prev, bookmarked: true, bookmarkId } : null));
-        } else {
-          if (prevBookmarkId == null) return;
-          await deleteBookmark(prevBookmarkId, token);
-        }
-      } catch (e) {
-        console.error('[북마크]', e);
-        setBookmarkState({ bookmarked: prevBookmarked, bookmarkId: prevBookmarkId });
-        setApiProject((prev) =>
-          prev ? { ...prev, bookmarked: prevBookmarked, bookmarkId: prevBookmarkId } : null,
-        );
-        alert(e instanceof Error ? e.message : '북마크 처리에 실패했습니다.');
-      }
-    },
-    [projectId, sampleProject, bookmarkState.bookmarked, bookmarkState.bookmarkId, getToken, isLoaded, isSignedIn],
-  );
+  const handleBookmarkChange = async (next: boolean) => {
+    if (!projectId) return;
+    if (sampleProject) {
+      setSampleBookmarked(next);
+      return;
+    }
+    const token = await getToken();
+    if (!token) {
+      setIsLoginModalOpen(true);
+      return;
+    }
+    const targetId = Number(projectId);
+    if (!Number.isFinite(targetId)) return;
+    await saveBookmark({ targetType: 'PROJECT', targetId }, next, savedBookmark?.bookmarkId, token);
+  };
 
   // ── Fetch project ──
   useEffect(() => {
     if (!projectId) return;
     if (sampleProject) { setIsLoading(false); return; }
-    if (prevProjectIdRef.current !== projectId) {
-      prevProjectIdRef.current = projectId;
-      userDidChangeBookmarkRef.current = false;
-    }
     let isActive = true;
 
     const fetchProject = async () => {
@@ -120,22 +80,7 @@ export function useProjectDetail() {
         const token = await getToken();
         const result = await getProjectDetail(numericId, token);
         if (!isActive) return;
-        let mapped = result ? toProjectDetailInfoFromApi(result) : null;
-
-        // 상세 API가 bookmarked/bookmarkId를 내려주지 않는 경우가 있어, 북마크 목록으로 보정
-        if (mapped && token) {
-          try {
-            const bookmarks = await getBookmarks(token);
-            const hit = bookmarks.find(
-              (b) => b.targetType === 'PROJECT' && b.targetId === numericId,
-            );
-            if (hit) {
-              mapped = { ...mapped, bookmarked: true, bookmarkId: hit.bookmarkId };
-            }
-          } catch (e) {
-            console.error('[북마크] 목록 기반 보정 실패', e);
-          }
-        }
+        const mapped = result ? toProjectDetailInfoFromApi(result) : null;
 
         if (token) {
           try {
@@ -157,15 +102,10 @@ export function useProjectDetail() {
           setAppliedPart(undefined);
         }
 
+        if (!isActive) return;
         setApiProject(mapped);
         if (mapped?.status) {
           setProjectStatus(mapped.status);
-        }
-        if (mapped && !userDidChangeBookmarkRef.current) {
-          setBookmarkState({
-            bookmarked: mapped.bookmarked ?? false,
-            bookmarkId: mapped.bookmarkId,
-          });
         }
       } catch {
         if (isActive) {
@@ -254,7 +194,9 @@ export function useProjectDetail() {
     roleOptions.find((option) => option.key === selectedRole)?.label ?? '포지션';
 
   // ── Apply handler ──
-  const handleApply = async () => {
+  const handleApply = async (message: string) => {
+    const content = message.trim();
+    if (!hasApplied && (!content || content.length > 500)) return;
     if (!projectId || !selectedRole) return;
     if (sampleProject) { alert('예시 프로젝트로 실제 지원은 전송되지 않습니다.'); setIsApplyModalOpen(false); return; }
     if (isLoaded && !isSignedIn) {
@@ -274,7 +216,7 @@ export function useProjectDetail() {
         setAppliedPart(selectedRole);
         setAppliedStatus((prev) => prev ?? 'PENDING');
       } else {
-        await applyProject(Number(projectId), selectedRole, token);
+        await applyProject(Number(projectId), selectedRole, content, token);
         setHasApplied(true);
         setAppliedPart(selectedRole);
         setAppliedStatus('PENDING');
@@ -345,8 +287,7 @@ export function useProjectDetail() {
 
 
   const openApplyModal = () => {
-    if (sampleProject) { alert('예시 프로젝트로 실제 지원은 전송되지 않습니다.'); return; }
-    if (isLoaded && !isSignedIn) {
+    if (!sampleProject && isLoaded && !isSignedIn) {
       setIsLoginModalOpen(true);
       return;
     }
@@ -363,6 +304,7 @@ export function useProjectDetail() {
     isOwner,
     creatorImage,
     bookmarkState,
+    bookmarkPending: !sampleProject && Boolean(isSignedIn) && bookmarks.isPending,
     handleBookmarkChange,
     handleCancelApply,
     openApplyModal,

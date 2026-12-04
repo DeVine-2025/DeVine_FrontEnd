@@ -43,6 +43,7 @@ export type MemberSearchCategory =
 
 export type GetDevelopersParams = {
   categories?: string[];
+  positions?: import('./member').DeveloperPosition[];
   techNames?: string[];
   page?: number;
   size?: number;
@@ -74,6 +75,7 @@ export type DeveloperSearchContentDto = {
   member: MemberSummaryDto;
   domains: string[];
   techstacks: TechstackDto[];
+  positions?: import('./member').DeveloperPosition[];
 };
 
 export type DeveloperSearchPage = {

@@ -15,3 +15,7 @@ export type ProjectCardData = {
   duration: string;
   workMode: string;
 };
+
+export function mapApiProjectStatus(status?: string) {
+  return status === 'RECRUITING' ? 'recruiting' : status === 'IN_PROGRESS' ? 'inProgress' : status === 'COMPLETED' ? 'completed' : null;
+}

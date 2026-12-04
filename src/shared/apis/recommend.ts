@@ -15,6 +15,7 @@ export type GetRecommendProjectsParams = {
 export type RecommendProjectDto = {
   projectId: number;
   title: string;
+  summary?: string | null;
   projectField?: string;
   projectFieldName?: string;
   category?: string;
@@ -61,6 +62,7 @@ export type ProjectListItem = {
   recruitmentDeadline?: string;
   daysUntilDeadline?: number;
   id: string;
+  summary?: string | null;
   categoryLabel: string;
   deadlineLabel: string;
   title: string;
@@ -111,6 +113,7 @@ export function mapRecommendProjectToListItem(dto: RecommendProjectDto): Project
     categoryLabel: dto.projectFieldName ?? '',
     deadlineLabel: dto.categoryName ?? '',
     title: dto.title ?? '',
+    summary: dto.summary,
     thumbnailUrl: thumbnailUrl ?? undefined,
     location: dto.location ?? '',
     period: dto.durationRangeName ?? '',

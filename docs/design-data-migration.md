@@ -39,7 +39,7 @@ yarn dev
 | 프로젝트 탐색 `/search/projects` | `src/pages/search/project/project-explore-page.tsx`에서 홈의 프로젝트 예시를 사용한다. 검색·필터·목데이터 북마크·상세 미리보기를 유지한다. | 같은 파일의 `getProjects`, API 매핑, 북마크 및 상세 이동을 사용한다. 실제 응답으로 모든 필터, 정렬, 페이징, 북마크 확인 필요. |
 | 개발자 탐색 `/search/developers` | 현재 디자인과 카드 컴포넌트를 사용한다. | `src/pages/search/developer/developer-explore-page.tsx`는 `getDevelopers` 등 실제 API를 사용하며 공통 데이터 모드에 연결된 목데이터 화면이 아니다. |
 | 프로젝트 추천 `/recommend/project` | `src/pages/recommend/recommendation-projects.tsx`, `recommendation-mock-data.ts`, `RecommendationProjectCard.tsx` | 실제 추천은 `src/shared/apis/recommend.ts`. 리포트 유무, 추천 근거·점수, 필터, 북마크 및 상세 이동을 실제 응답으로 확인한다. |
-| 개발자 추천 `/recommend/developer` | `recommendation-developers.tsx`, `recommendation-team-samples.ts`. 프로젝트에 따라 예시 개발자가 바뀐다. | `src/shared/apis/members.ts`의 `getRecommendMembers`, `useMyRecruitingProjects` 사용. 현재 API 경로에서 협업 시간·방식은 응답에 없으므로 숨겨져 있다. 백엔드 필드가 준비되면 예시 디자인과 필터에 실제 값을 연결한다. |
+| 개발자 추천 `/recommend/developer` | `recommendation-developers.tsx`, `recommendation-team-samples.ts`. 프로젝트에 따라 예시 개발자가 바뀐다. | `src/shared/apis/members.ts`의 `getRecommendMembers`, `useMyRecruitingProjects` 사용. 공통 개발자 카드 하단에는 협업 조건 대신 기존 기술 스택을 표시한다. 협업 시간·방식 필터는 목데이터에서만 남아 있으며 API 모드에서는 숨긴다. |
 | 리포트 목록·상세 | `report-page.tsx`는 개발 모드에서 Eternal-FE 샘플을 실제 목록에 추가할 수 있다. 상세 샘플은 `report-sample-data.ts`, `report-detail-page.tsx`의 `preview=sample`. | 목록과 상세는 실제 리포트 API도 사용한다. 이 화면은 완전히 분리된 목데이터 모드가 아니다. 샘플 URL과 실제 결과를 혼동하지 않게 확인한다. |
 | 지원 현황 | `src/pages/my-project/pm/my-pm-page.tsx`, `developer/my-developer-page.tsx`의 개발용 예시 화면 | 개발 환경의 버튼으로 실제 내역과 예시 내역을 바꿀 수 있다. 실제 응답 전송 여부와 전체 흐름 검증 필요. |
 | 내 프로필·북마크 | `my-info-profile.tsx`, `my-info-bookmark.tsx`에 개발용 예시가 일부 포함된다. | 실제 프로필·북마크 데이터와 혼합될 수 있다. 화면 전체가 목데이터 전용은 아니다. |

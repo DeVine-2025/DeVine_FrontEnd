@@ -47,6 +47,7 @@ export default function RecommendedProjectCard({
   onToggle: () => void;
   onOpen: () => void;
 }) {
+  const statusText = project.status === 'inProgress' ? '진행 중' : project.status === 'completed' ? '완료' : null;
   if (recommended && project.recommendation) {
     const { score, reason } = project.recommendation;
     return (
@@ -62,7 +63,7 @@ export default function RecommendedProjectCard({
                 <span className="home-recommended-score" aria-label={`추천 적합도 예시 ${score}점`}><Sparkles aria-hidden="true" />추천 적합도 <strong>{score}</strong></span>
               </div>
               <h3>{project.title}</h3>
-              <p>{project.description}</p>
+              {project.description && <p>{project.description}</p>}
             </div>
             <p className="home-recommended-reason"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="m8 12 2.6 2.6L16 9.5" /></svg>{reason}</p>
             <div className="home-recommended-stats flex flex-col gap-[10px]">
@@ -81,7 +82,7 @@ export default function RecommendedProjectCard({
               <div className="home-recommended-meta flex flex-wrap items-center gap-x-[14px] gap-y-[8px] border-t border-[var(--project-divider)] pt-[12px] text-[12px] text-[var(--text-secondary)]" aria-label="프로젝트 진행 정보">
                 {project.workMode && <span><Monitor aria-hidden="true" />{project.workMode}</span>}
                 {project.duration && <span><Clock3 aria-hidden="true" />예상 {project.duration}</span>}
-                {project.deadline.remaining != null && <span><CalendarIcon aria-hidden="true" />{project.deadline.remaining < 0 ? '마감' : project.deadline.remaining === 0 ? 'D-Day' : `D-${project.deadline.remaining}`}</span>}
+                {project.deadline.remaining != null && <span><CalendarIcon aria-hidden="true" />{statusText ?? (project.deadline.remaining < 0 ? '마감' : project.deadline.remaining === 0 ? 'D-Day' : `D-${project.deadline.remaining}`)}</span>}
               </div>
             </div>
           </div>
@@ -131,7 +132,7 @@ export default function RecommendedProjectCard({
                 </span>
               )}
             </div>
-            <p>{project.description}</p>
+            {project.description && <p>{project.description}</p>}
           </div>
           {recommended && project.recommendation && (
             <div className="home-project-fit">
@@ -149,8 +150,8 @@ export default function RecommendedProjectCard({
                   <RecruitmentProgress current={project.memberCount.current} total={project.memberCount.total} className="home-project-progress" filledClassName="is-filled" container="span" />
                 )}
               </span>
-              <span className="home-project-deadline" aria-label={`마감까지 D-${project.deadline.remaining}, ${project.deadline.date}`}>
-                <strong>{project.deadline.remaining == null ? '일정 미정' : project.deadline.remaining < 0 ? '마감' : project.deadline.remaining === 0 ? 'D-Day' : `D-${project.deadline.remaining}`}</strong>
+              <span className="home-project-deadline" aria-label={statusText ?? undefined}>
+                <strong>{statusText ?? (project.deadline.remaining == null ? '일정 미정' : project.deadline.remaining < 0 ? '마감' : project.deadline.remaining === 0 ? 'D-Day' : `D-${project.deadline.remaining}`)}</strong>
                 <small><CalendarIcon aria-hidden="true" />{project.deadline.date}</small>
               </span>
             </div>

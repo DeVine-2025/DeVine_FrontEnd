@@ -237,7 +237,7 @@ export default function HomePage() {
             {recommendedDevelopers.map((developer) => (
               <DeveloperCard key={developer.id}
                 developer={{ member: { nickname: developer.name, address: null, disclosure: true, mainType: 'DEVELOPER', imageUrl: null, body: developer.introduction, used: '', createdAt: '' }, domains: [], techstacks: developer.skills.map((name, index) => ({ techstackId: index, name, genre: 'skill', source: 'MANUAL' })) }}
-                roleLabel={developer.role} bookmarked={bookmarks.has(developer.id)} pending={false} variant="grid" showTechStacks={false}
+                roleLabel={developer.role} bookmarked={bookmarks.has(developer.id)} pending={false} variant="grid"
                 onBookmarkChange={() => toggleBookmark(developer.id)} onOpen={() => navigate(`/developer-detail/${encodeURIComponent(developer.name)}?preview=sample`)} />
             ))}
           </div>

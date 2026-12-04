@@ -28,7 +28,8 @@ const MyInfoSetting = () => {
   const tabs = [{ label: 'PM', Icon: BriefcaseBusiness }, { label: '개발자', Icon: CodeXml }];
   const { navRef: roleSelectorRef, indicatorRef: roleIndicatorRef } = useElasticUnderline(activeTab, 'button[aria-pressed=true]');
   const { user, isLoaded } = useUser();
-  const { signOut } = useAuth();
+  const { signOut, userId } = useAuth();
+  const github = useQuery({ ...myInfoQueries.githubConnection(userId), refetchOnMount: 'always' });
   const navigate = useNavigate();
   const logout = useMutation({
     mutationFn: () => signOut(),
@@ -131,6 +132,8 @@ const MyInfoSetting = () => {
       if (externalAccount.verification?.externalVerificationRedirectURL) {
         window.location.href =
           externalAccount.verification.externalVerificationRedirectURL.toString();
+      } else if (provider === 'github') {
+        await github.refetch();
       }
     } catch (err) {
       const maybeError = err as { errors?: Array<{ code?: string }> };
@@ -198,21 +201,31 @@ const MyInfoSetting = () => {
         <h3 id="settings-accounts">연결된 계정</h3>
         <div className="my-info-settings-card">
           {providers.map(({ provider, label, description, Icon }) => {
-            const account = user?.externalAccounts.find(item => item.provider === provider);
+            const isGithub = provider === 'github';
+            const account = isGithub ? undefined : user?.externalAccounts.find(item => item.provider === provider);
+            const connected = isGithub ? github.data?.githubLinked === true : !!account;
+            const login = isGithub ? github.data?.githubUsername : account?.username || account?.emailAddress;
             return (
               <div className="my-info-setting-row my-info-account-row" key={provider}>
                 <div className="my-info-account-provider">
                   <span className="my-info-account-icon"><Icon aria-hidden="true" /></span>
                   <SettingMenu title={label} description={description} />
                 </div>
-                {account ? (
+                {isGithub && github.isError ? (
+                  <div className="my-info-account-actions">
+                    <p role="status">GitHub 연결 상태를 확인하지 못했어요.</p>
+                    <button type="button" className="my-info-control" disabled={github.isFetching} onClick={() => void github.refetch()}>다시 시도</button>
+                  </div>
+                ) : isGithub && github.isPending ? (
+                  <span role="status">연결 상태 확인 중…</span>
+                ) : connected ? (
                   <div className="my-info-account-actions">
                     <span className="my-info-account-connected"><Paperclip size={14} aria-hidden="true" /> 연결됨</span>
                     <details className="my-info-account-details">
                       <summary aria-label={label + ' 연결 정보'}><Ellipsis size={18} aria-hidden="true" /></summary>
                       <div className="my-info-account-popover">
                         <strong>{label} 연결 정보</strong>
-                        <p>{account.username || account.emailAddress || '연결된 계정입니다.'}</p>
+                        <p>{login || '연결된 계정입니다.'}</p>
                       </div>
                     </details>
                   </div>

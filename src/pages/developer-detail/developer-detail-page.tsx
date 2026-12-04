@@ -1,25 +1,28 @@
-import type { Contribution } from '@apis/myInfo/myInfo';
-import type { TechstackDto } from '@t/profileCard.types';
-import type { ChatRoomsListData } from '@t/chat';
 import { myInfoQueries } from '@apis/myInfo/my-info.queries';
-import { reportQueries } from '@apis/report/report-queries';
+import { isTechnologySkill } from '@apis/techstacks';
 import TalkBalloonIcon from '@assets/icons/detail-page/talkBalloon.svg?react';
+import { getTechDisplayName } from '@components/cards/TechStackBadges';
 import { matchingSamples } from '@components/myProject/matching-samples';
-import ContactCard from '@components/profileDetail/ContactCard';
 import { useAuth } from '@clerk/clerk-react';
 import { CHAT_ROOMS_QUERY_KEY } from '@hooks/useChatRooms';
 import { useChatWidgetStore } from '@store/chatWidget';
-import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import type { ChatRoomsListData } from '@t/chat';
+import type { TechstackDto } from '@t/profileCard.types';
+import { useCallback, useMemo, useState } from 'react';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useMockData } from '../../shared/config/data-mode';
 import { recommendedDevelopers } from '../home/home-mock-data';
+import MyInfoProfile from '../my-info/my-info-profile';
+import ProfileSidebar from '../my-info/profile-sidebar';
+import '../my-info/my-info-workspace.css';
+import './developer-detail-page.css';
 import { getSampleTeamDevelopers, sampleTeamProjects } from '../recommend/recommendation-team-samples';
-import ProfileDetail from '../../shared/templates/profileDetail';
 
-const DeveloperDetailPage = () => {
-  const { memberNick } = useParams<{ memberNick: string }>();
+export default function DeveloperDetailPage() {
+  const { memberNick = '' } = useParams<{ memberNick: string }>();
   const [searchParams] = useSearchParams();
+  const [previewAction, setPreviewAction] = useState<{ nickname: string; message: string } | null>(null);
   const sampleDeveloper = useMemo(() => {
     if (!useMockData || searchParams.get('preview') !== 'sample') return null;
     const team = sampleTeamProjects.flatMap(project => getSampleTeamDevelopers(project.projectId)).find(item => item.nickname === memberNick);
@@ -31,65 +34,21 @@ const DeveloperDetailPage = () => {
   const { isSignedIn } = useAuth();
   const queryClient = useQueryClient();
   const { data: myInfo } = useQuery(myInfoQueries.profile());
-  const [year, setYear] = useState(new Date().getFullYear());
-  const [isMine, setIsMine] = useState<boolean>(false);
-
-  useEffect(() => {
-    if(myInfo?.result?.member?.nickname === memberNick){
-      setIsMine(true)
-    }
-  }, []);
-
-
   const enabled = Boolean(memberNick) && !sampleDeveloper;
-  const navigate = useNavigate();
-
-
-  const { data: profileRes } = useQuery({
-    ...myInfoQueries.memberProfile(memberNick!),
-    enabled,
-  });
-  const { data: techStackRes } = useQuery({
-    ...myInfoQueries.getMemberTechStacks(memberNick!),
-    enabled,
-  });
-  const { data: contributionsRes } = useQuery({
-    ...myInfoQueries.getMemberGitContributions(memberNick!, year),
-    enabled,
-  });
-  const { data: reportsRes } = useQuery({
-    ...reportQueries.getMemberReports({ nickname: memberNick! }),
-    enabled,
-  });
-  const {
-    data: gitRepos,
-    fetchNextPage,
-    hasNextPage,
-    isFetchingNextPage,
-  } = useInfiniteQuery({
-    ...myInfoQueries.memberReposInfinite(memberNick!),
-    enabled,
-  });
-
-  const profile = sampleDeveloper ? { member: { name: sampleDeveloper.nickname, nickname: sampleDeveloper.nickname, address: '', disclosure: true, proposalAlarm: false, mainType: 'DEVELOPER', imageUrl: '', body: sampleDeveloper.introduction, used: 'ACTIVE', createdAt: '' }, domains: [], contacts: [] } : profileRes?.result;
-  const techStackForProfile = useMemo(() => {
-    if (sampleDeveloper) return sampleDeveloper.skills.map((name, techstackId) => ({ techstackId, name, genre: 'skill', source: 'MANUAL' as const }));
-    const list = techStackRes?.result?.techstacks;
-    if (!Array.isArray(list)) return [];
-    return list as TechstackDto[];
-  }, [techStackRes, sampleDeveloper]);
-  const contributionsData = useMemo((): Contribution[] => {
-    const result = contributionsRes?.result;
-    if (Array.isArray(result)) return result as Contribution[];
-    const list =
-      result && typeof result === 'object' && 'contributionList' in result
-        ? (result as { contributionList: Contribution[] }).contributionList
-        : undefined;
-    return Array.isArray(list) ? list : [];
-  }, [contributionsRes]);
-  const reports = reportsRes?.result?.content ?? [];
-
-  const nickname = profile?.member?.nickname || profile?.member?.name || '닉네임';
+  const profileQuery = useQuery({ ...myInfoQueries.memberProfile(memberNick), enabled });
+  const skillQuery = useQuery({ ...myInfoQueries.getMemberTechStacks(memberNick), enabled });
+  const profileRes = profileQuery.data;
+  const profile = profileRes?.result;
+  const member = sampleDeveloper
+    ? { nickname: sampleDeveloper.nickname, body: sampleDeveloper.introduction }
+    : profile?.member;
+  const nickname = member?.nickname || memberNick;
+  const isMine = myInfo?.result?.member?.nickname === nickname;
+  const profileLoading = enabled && profileQuery.isPending;
+  const github = profile?.contacts?.find((contact: { type: string }) => contact.type.toUpperCase() === 'GITHUB');
+  const githubUrl = [github?.link, github?.value].find(url => url && /^https?:\/\/\S+$/i.test(url));
+  const stacks: TechstackDto[] = skillQuery.data?.result?.techstacks ?? [];
+  const techStacks = [...new Set(sampleDeveloper?.skills ?? stacks.filter(isTechnologySkill).map(stack => getTechDisplayName(stack.name)))];
 
   const handleContactClick = useCallback(() => {
     if (!isSignedIn) {
@@ -114,59 +73,59 @@ const DeveloperDetailPage = () => {
     });
   }, [isSignedIn, profile?.clerkId, profile?.member?.imageUrl, profile?.member?.name, profile?.member?.nickname, queryClient]);
 
-  useEffect(() => {
-    // if(me?.memberId == profileRes)
-  }, []);
+  if (!sampleDeveloper && (profileQuery.isError || (!profileLoading && !member))) {
+    return <section className="my-info-workspace desktop-content" aria-label="프로필">
+      <div className="my-info-panel">
+        <h1>프로필을 불러오지 못했어요.</h1>
+        <button type="button" className="my-info-control" onClick={() => void profileQuery.refetch()}>다시 시도</button>
+      </div>
+    </section>;
+  }
+
+  const showActions = Boolean(member && (sampleDeveloper || !isMine));
+  const actionClass = 'flex min-h-[46px] w-full items-center justify-center gap-[9px] rounded-[8px] border border-[var(--project-control-border)] px-[10px] text-[14px] font-semibold hover:bg-[var(--surface-card)]';
+  const primaryActionClass = 'flex min-h-[46px] w-full items-center justify-center rounded-[8px] bg-[var(--project-accent)] px-[10px] text-[14px] font-semibold text-[#111319] hover:brightness-110';
 
   return (
-    <div className="flex flex-col">
-      {sampleDeveloper && <p className="mx-auto desktop-content w-[var(--desktop-content-width,100%)] max-w-[1180px] px-5 pb-6 text-sm text-[var(--text-secondary)]">화면 확인을 위한 예시 개발자 프로필입니다.</p>}
-      <div className="mx-auto flex desktop-content w-[var(--desktop-content-width,100%)] max-w-[1180px] justify-between px-5 pb-20 lg:max-2xl:gap-6 lg:max-2xl:pb-14">
-        <ProfileDetail
-          isSample={!!sampleDeveloper}
-          type="개발자 상세"
-          profile={profile}
-          techStack={techStackForProfile}
-          contributions={contributionsData}
-          year={year}
-          onYearChange={setYear}
-          isOwner={"others"}
-          gitRepos={gitRepos}
-          fetchNextPage={fetchNextPage}
-          hasNextPage={hasNextPage}
-          isFetchingNextPage={isFetchingNextPage}
-          reports={reports}
-          memberNick={memberNick}
-        />
-        {!isMine && !sampleDeveloper && <div
-          className="sticky top-8 flex h-fit flex-1/3 flex-col gap-[1.2rem] self-start rounded-2xl border border-ui-200 bg-ui-bg p-[2.4rem] lg:max-2xl:p-[18px]">
-          <p className="font-semibold text-2xl text-ui-900">
-            {nickname}님에게 <br />
-            나의 프로젝트를 제안해보세요!
-          </p>
-          <ContactCard />
-          <button
-            type="button"
-            onClick={handleContactClick}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-ui-100 py-[1.4rem] text-xl font-medium text-ui-500"
-          >
-            <TalkBalloonIcon /> 연락하기
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              navigate(`/developer-detail/${memberNick}/suggest`, {
-                state: { profileData: profileRes }
-              });
-            }}
-            className="w-full cursor-pointer justify-center rounded-xl bg-primary py-[1.4rem] font-medium text-white text-xl"
-          >
-            제안하기
-          </button>
-        </div>}
+    <section className={`my-info-workspace desktop-content ${showActions ? 'developer-detail-with-actions' : ''}`} aria-label={nickname + ' 프로필'}>
+      <ProfileSidebar
+        member={member}
+        domains={profile?.domains ?? []}
+        techStacks={techStacks}
+        githubUrl={githubUrl}
+        profileLoading={profileLoading}
+        skillsLoading={enabled && skillQuery.isPending}
+        fallbackName={nickname}
+      />
+      {showActions && (
+        <aside aria-labelledby="developer-contact-title" className="developer-detail-actions min-w-0 self-start rounded-xl border border-[var(--project-divider)] bg-[color-mix(in_srgb,var(--surface-filter)_40%,transparent)] p-[18px] sm:p-[20px]">
+          <h2 id="developer-contact-title" className="mb-4 text-[18px] font-semibold">개발자에게 연락하기</h2>
+          <div className="grid gap-[10px]">
+            <button type="button" className={actionClass} onClick={sampleDeveloper
+              ? () => setPreviewAction({ nickname, message: '예시 프로필에서는 메시지를 보낼 수 없어요.' })
+              : handleContactClick}>
+              <TalkBalloonIcon aria-hidden="true" className="h-[16px] w-[16px]" /> 연락하기
+            </button>
+            {sampleDeveloper ? (
+              <button type="button" className={primaryActionClass} onClick={() => setPreviewAction({ nickname, message: '예시 프로필에서는 프로젝트를 제안할 수 없어요.' })}>
+                제안하기
+              </button>
+            ) : (
+              <Link className={primaryActionClass} to={'/developer-detail/' + encodeURIComponent(memberNick) + '/suggest'} state={{ profileData: profileRes }}>
+                제안하기
+              </Link>
+            )}
+          </div>
+          {sampleDeveloper && previewAction && previewAction.nickname === nickname && (
+            <p className="my-info-muted mt-3" role="status">{previewAction.message}</p>
+          )}
+        </aside>
+      )}
+      <div className="my-info-main">
+        <div className="my-info-page-content">
+          <MyInfoProfile key={memberNick} developer={{ nickname: memberNick, body: member?.body, loading: profileLoading, sample: !!sampleDeveloper }} />
+        </div>
       </div>
-    </div>
+    </section>
   );
-};
-
-export default DeveloperDetailPage;
+}

@@ -18,6 +18,7 @@ export async function getDevelopers(
       : buildQuery({
           categories: params.categories?.length ? params.categories : undefined,
           techstackNames: params.techNames?.length ? params.techNames : undefined,
+          positions: params.positions,
           page: params.page ?? 1,
           size: params.size ?? 10,
         });
@@ -35,7 +36,7 @@ export async function getDevelopers(
 
   const json = (await res.json().catch(() => null)) as DeveloperSearchResponse | null;
 
-  if (!res.ok) throw new Error(json?.message ?? '개발자 목록을 불러오지 못했어요.');
+  if (!res.ok) throw new Error('개발자 목록을 불러오지 못했어요.');
   if (!json?.isSuccess || !json.result) {
     return {
       content: [],

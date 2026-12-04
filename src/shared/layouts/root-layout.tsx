@@ -1,5 +1,6 @@
 import { useUser } from '@clerk/clerk-react';
 import AuthLoadingScreen from '@components/common/AuthLoadingScreen';
+import { AuthMeError, isTransientAuthMeError } from '@apis/auth';
 import { useAuthMe } from '@hooks/useAuthMe';
 import FloatingChatWidget from '@components/chat/FloatingChatWidget';
 import Header from '@layouts/header';
@@ -121,10 +122,14 @@ const RootLayout = () => {
     return <AuthLoadingScreen message="회원 정보를 확인하고 있어요." />;
   }
 
-  if (!isSsoCallbackRoute && user && memberQuery.isError) {
+  if (!isSsoCallbackRoute && user && memberQuery.isError &&
+    (!memberQuery.data || !isTransientAuthMeError(memberQuery.error))) {
+    const rateLimited = memberQuery.error instanceof AuthMeError && memberQuery.error.status === 429;
     return (
       <div role="alert" className="flex flex-col items-center gap-6 py-24 text-ui-900">
-        <p>회원 정보를 확인하지 못했어요. 잠시 후 다시 시도해 주세요.</p>
+        <p>{rateLimited
+          ? '회원 확인 요청이 몰리고 있어요. 잠시 후 다시 확인해 주세요.'
+          : '회원 정보를 확인하지 못했어요. 잠시 후 다시 시도해 주세요.'}</p>
         <button type="button" disabled={memberQuery.isFetching} onClick={() => void memberQuery.refetch()}
           className="rounded-xl bg-primary px-6 py-3 text-white disabled:opacity-50">
           다시 확인하기

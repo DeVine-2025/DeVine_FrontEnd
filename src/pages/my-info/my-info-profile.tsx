@@ -32,19 +32,34 @@ function ActivitySkeleton() {
   </div>;
 }
 
-export default function MyInfoProfile() {
+type DeveloperOverview = { nickname: string; body?: string | null; loading: boolean; sample: boolean };
+
+export default function MyInfoProfile({ developer }: { developer?: DeveloperOverview } = {}) {
   const [params] = useSearchParams();
-  const tab = params.get('tab');
+  const requestedTab = params.get('tab');
+  const tab = developer && requestedTab === 'my-projects' ? null : requestedTab;
+  const memberNick = developer?.nickname;
+  const realData = !developer?.sample;
+  const profilePath = memberNick ? '/developer-detail/' + encodeURIComponent(memberNick) : '/my-info';
+  const tabLink = (name: string) => profilePath + '?' + new URLSearchParams({ tab: name, ...(developer?.sample ? { preview: 'sample' } : {}) });
   const overview = tab !== 'projects' && tab !== 'reports' && tab !== 'my-projects';
   const [year, setYear] = useState(new Date().getFullYear());
   const [activityView, setActivityView] = useState<'month' | 'weekday'>('month');
   const [projectTab, setProjectTab] = useState<ProjectTab>('ongoing');
-  const { data: profile, isPending: profileLoading } = useQuery(myInfoQueries.profile());
-  const contributionQuery = useQuery(myInfoQueries.getMyContributions(year));
-  const previousContributionQuery = useQuery({ ...myInfoQueries.getMyContributions(year - 1), enabled: overview });
+  const { data: profile, isPending: ownerProfileLoading } = useQuery({ ...myInfoQueries.profile(), enabled: !developer });
+  const contributionOptions = (targetYear: number) => memberNick
+    ? myInfoQueries.getMemberGitContributions(memberNick, targetYear)
+    : myInfoQueries.getMyContributions(targetYear);
+  const contributionQuery = useQuery({ ...contributionOptions(year), enabled: realData && overview });
+  const previousContributionQuery = useQuery({ ...contributionOptions(year - 1), enabled: realData && overview });
   const contributions = contributionQuery.data;
-  const repos = useInfiniteQuery(myInfoQueries.reposInfinite());
-  const { data: reports, isPending: reportsLoading } = useQuery(reportQueries.report());
+  const repoOptions = memberNick ? myInfoQueries.memberReposInfinite(memberNick) : myInfoQueries.reposInfinite();
+  const repos = useInfiniteQuery({ ...repoOptions, enabled: realData && tab !== 'reports' && tab !== 'my-projects' });
+  const ownerReports = useQuery({ ...reportQueries.report(), enabled: !developer && tab !== 'projects' && tab !== 'my-projects' });
+  const publicReports = useQuery({ ...reportQueries.getMemberReports({ nickname: memberNick ?? '' }), enabled: !!memberNick && realData && tab !== 'projects' });
+  const reportsLoading = realData && (developer ? publicReports.isPending : ownerReports.isPending);
+  const profileLoading = developer ? developer.loading : ownerProfileLoading;
+  const intro = developer ? developer.body : profile?.result?.member?.body;
 
   const activity = contributions?.result;
   const activityRows = Array.isArray(activity)
@@ -92,30 +107,32 @@ export default function MyInfoProfile() {
   }, [activityRows, previousRows, previousContributionQuery.data, hasActivityData, year]);
   const repositories = repos.data?.pages.flatMap(page => page.result?.content ?? []) ?? [];
 
-  const reportRows = [...(reports?.result?.reports ?? [])].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+  const publicRows: import('@apis/report/report').ReportCard[] = publicReports.data?.result?.content ?? [];
+  const reportRows = [...(developer ? publicRows.filter(report => report.visibility === 'PUBLIC') : ownerReports.data?.result?.reports ?? [])]
+    .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
   const reportGroups = groupReportFolders(reportRows);
 
   return (
     <div className="my-info-dashboard">
       <div className="min-w-0">
         {!overview && tab !== 'my-projects' && (
-          <Link className="my-info-back" to="/my-info" aria-label="프로필로 돌아가기" title="프로필로 돌아가기">
+          <Link className="my-info-back" to={developer?.sample ? profilePath + "?preview=sample" : profilePath} aria-label="프로필로 돌아가기" title="프로필로 돌아가기">
             <ChevronLeft size={24} strokeWidth={3} aria-hidden="true" />
           </Link>
         )}
         {overview && (
           <section className="my-info-panel my-info-intro">
             <h2>소개</h2>
-            {profileLoading ? <span role="status" aria-label="소개를 불러오는 중" className="my-info-skeleton mt-[10px] block h-[15px] w-[55%]" /> : <p>{profile?.result?.member?.body || '아직 작성한 소개가 없어요.'}</p>}
+            {profileLoading ? <span role="status" aria-label="소개를 불러오는 중" className="my-info-skeleton mt-[10px] block h-[15px] w-[55%]" /> : <p>{intro || '아직 작성한 소개가 없어요.'}</p>}
           </section>
         )}
         {tab !== 'reports' && tab !== 'my-projects' && (
         <section className="my-info-panel">
           <header className="my-info-panel-header mb-[16px] flex items-center justify-between gap-[12px]">
-            <h2>{overview ? '대표 프로젝트' : 'GitHub 저장소'}</h2>
-            {overview && <Link to="/my-info?tab=projects">전체 보기 <ArrowRight size={16} aria-hidden="true" /></Link>}
+            <h2>{overview ? '프로젝트' : 'GitHub 저장소'}</h2>
+            {overview && <Link to={tabLink("projects")}>전체 보기 <ArrowRight size={16} aria-hidden="true" /></Link>}
           </header>
-          {repos.isPending ? <div role="status" aria-label="저장소를 불러오는 중" className="my-info-repos">{[0, 1].map(index => <div key={index} className="flex min-h-[76px] items-center gap-[14px] rounded-xl border border-white/[0.07] p-[14px]"><span className="my-info-skeleton h-[40px] w-[40px] shrink-0" /><span className="my-info-skeleton h-[15px] w-[48%]" /></div>)}</div> : repositories.length ? (
+          {realData && repos.isPending ? <div role="status" aria-label="저장소를 불러오는 중" className="my-info-repos">{[0, 1].map(index => <div key={index} className="flex min-h-[76px] items-center gap-[14px] rounded-xl border border-white/[0.07] p-[14px]"><span className="my-info-skeleton h-[40px] w-[40px] shrink-0" /><span className="my-info-skeleton h-[15px] w-[48%]" /></div>)}</div> : repositories.length ? (
             <div className="my-info-repos">
               {(overview ? repositories.slice(0, 2) : repositories).map(repo => (
                 <article key={repo.gitRepoId} className="my-info-repo">
@@ -154,7 +171,7 @@ export default function MyInfoProfile() {
         )}
         {overview && (
           <section className="my-info-panel my-info-activity">
-            {contributionQuery.isPending ? <ActivitySkeleton /> : hasActivityData ? (
+            {!realData ? <><h2>GitHub 활동</h2><p className="my-info-muted">표시할 GitHub 활동이 없어요.</p></> : contributionQuery.isPending ? <ActivitySkeleton /> : hasActivityData ? (
               <>
                 <CustomGithubCalendar data={activityRows} year={year} onYearChange={setYear} heading="GitHub 활동"
                   beforeCalendar={<div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label={`${year}년 GitHub 활동 요약`}>
@@ -218,15 +235,15 @@ export default function MyInfoProfile() {
         {tab !== 'projects' && tab !== 'my-projects' && (
           <section className="my-info-panel">
             <header className="my-info-panel-header mb-[16px] flex items-center justify-between gap-[12px]">
-              <h2>내 리포트</h2>
-              {overview && <Link to="/report">전체 보기 <ArrowRight size={16} aria-hidden="true" /></Link>}
+              <h2>{developer ? "공개 리포트" : "내 리포트"}</h2>
+              {overview && <Link to={developer ? tabLink("reports") : "/report"}>전체 보기 <ArrowRight size={16} aria-hidden="true" /></Link>}
             </header>
             {reportsLoading ? <div role="status" aria-label="리포트를 불러오는 중" className="flex flex-col gap-[14px] py-[12px]"><span className="my-info-skeleton h-[13px] w-[30%]" /><span className="my-info-skeleton h-[52px] w-full" /></div> : reportRows.length ? (
               <div className="report-library my-info-report-library">
                 <div className="report-list-head"><span>프로젝트</span><span>생성일</span><span aria-hidden="true" /></div>
                 <div className="report-folder-list">
                   {(overview ? reportGroups.slice(0, 2) : reportGroups).map(group => (
-                    <ReportFolderEntry key={group.key} group={group} view="list" />
+                    <ReportFolderEntry key={group.key} group={group} view="list" publicOnly={!!developer} />
                   ))}
                 </div>
               </div>

@@ -1,0 +1,29 @@
+/* Keep the contact card above the profile content when three columns do not fit. */
+@media (width > 900px) {
+  .my-info-workspace.developer-detail-with-actions > .my-info-hero {
+    grid-row: 1 / span 2;
+  }
+
+  .developer-detail-with-actions > .developer-detail-actions,
+  .developer-detail-with-actions > .my-info-main {
+    grid-column: 2;
+  }
+}
+
+@media (min-width: 1200px) {
+  .my-info-workspace.developer-detail-with-actions {
+    grid-template-columns: clamp(224px, 18.6vw, 304px) minmax(0, 1fr) clamp(212px, 19%, 280px);
+  }
+
+  .my-info-workspace.developer-detail-with-actions > .my-info-hero,
+  .developer-detail-with-actions > .developer-detail-actions,
+  .developer-detail-with-actions > .my-info-main {
+    grid-row: 1;
+  }
+
+  .developer-detail-with-actions > .developer-detail-actions {
+    grid-column: 3;
+    position: sticky;
+    top: 92px;
+  }
+}

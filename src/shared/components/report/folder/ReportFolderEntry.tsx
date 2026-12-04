@@ -6,7 +6,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { FileText, Folder, MoreHorizontal } from 'lucide-react';
 import type { ReportFolderGroup } from './groupReportFolders';
-export default function ReportFolderEntry({ group, view = 'grid', sample = false }: { group: ReportFolderGroup; view?: 'grid' | 'list'; sample?: boolean }) {
+export default function ReportFolderEntry({ group, view = 'grid', sample = false, publicOnly = false }: { group: ReportFolderGroup; view?: 'grid' | 'list'; sample?: boolean; publicOnly?: boolean }) {
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuAbove, setMenuAbove] = useState(false);
@@ -35,11 +35,11 @@ export default function ReportFolderEntry({ group, view = 'grid', sample = false
       const token = (await getToken()) ?? undefined;
       return isMain ? getReportDetail(first.gitRepoId, token) : getReportMain(first.gitRepoId, token);
     },
-    enabled: !sample && !!first.gitRepoId && !!isSignedIn && !group.reports.some(report => isMain ? report.reportType !== 'MAIN' : report.reportType === 'MAIN'), staleTime: 5 * 60 * 1000, retry: false,
+    enabled: !publicOnly && !sample && !!first.gitRepoId && !!isSignedIn && !group.reports.some(report => isMain ? report.reportType !== 'MAIN' : report.reportType === 'MAIN'), staleTime: 5 * 60 * 1000, retry: false,
   });
   const availableReports = [...group.reports].sort((a, b) => (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0) || b.reportId - a.reportId);
   // Offer an existing repository report through its existing endpoint, without merging analysis records.
-  if (companion?.gitRepoId === first.gitRepoId && !availableReports.some(report => report.reportId === companion.reportId)) {
+  if (!publicOnly && companion?.gitRepoId === first.gitRepoId && !availableReports.some(report => report.reportId === companion.reportId)) {
     availableReports.push({ ...first, reportId: companion.reportId, reportType: companion.reportType, createdAt: companion.createdAt });
   }
   const selectedReports = [

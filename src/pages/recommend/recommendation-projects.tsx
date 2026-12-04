@@ -1,3 +1,4 @@
+import { mapApiProjectStatus } from '@components/cards/card-types';
 import { useState } from 'react';
 import { useAuth } from '@clerk/clerk-react';
 import { useQuery } from '@tanstack/react-query';
@@ -35,8 +36,12 @@ export default function RecommendationProjects() {
   const all = isMock ? recommendationMockProjects : projects.data?.list ?? [];
   const domains: readonly string[] = DOMAIN_OPTIONS;
   const modes = [...new Set(all.map(project => project.mode).filter(Boolean))];
-  const list = all.filter(project => (domain === 'all' || (project.deadlineLabel || project.categoryLabel) === domain) && (mode === 'all' || project.mode === mode) && (!openOnly || (project.daysUntilDeadline != null && project.daysUntilDeadline >= 0)) && [project.title, project.categoryLabel, ...(project.roles ?? []).flatMap(role => role.techStack?.map(stack => stack.name) ?? [])].some(value => (value ?? "").toLowerCase().includes(search.trim().toLowerCase())));
-  if (sort === 'deadline') list.sort((a, b) => (a.daysUntilDeadline == null || a.daysUntilDeadline < 0 ? Infinity : a.daysUntilDeadline) - (b.daysUntilDeadline == null || b.daysUntilDeadline < 0 ? Infinity : b.daysUntilDeadline));
+  const isRecruiting = (project: (typeof all)[number]) => {
+    const status = isMock ? project.status : mapApiProjectStatus(project.status);
+    return status === 'recruiting' && project.daysUntilDeadline != null && project.daysUntilDeadline >= 0;
+  };
+  const list = all.filter(project => (domain === 'all' || (project.deadlineLabel || project.categoryLabel) === domain) && (mode === 'all' || project.mode === mode) && (!openOnly || isRecruiting(project)) && [project.title, project.summary, project.categoryLabel, ...(project.roles ?? []).flatMap(role => role.techStack?.map(stack => stack.name) ?? [])].some(value => (value ?? "").toLowerCase().includes(search.trim().toLowerCase())));
+  if (sort === 'deadline') list.sort((a, b) => (isRecruiting(a) ? a.daysUntilDeadline ?? Infinity : Infinity) - (isRecruiting(b) ? b.daysUntilDeadline ?? Infinity : Infinity));
   const reset = () => { setDomain('all'); setMode('all'); setOpenOnly(false); };
   return <div className="rec-project-page">
     <RecommendationBasis />

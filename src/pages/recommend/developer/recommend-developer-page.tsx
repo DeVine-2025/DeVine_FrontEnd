@@ -35,7 +35,7 @@ function buildApiParams(
 
   if (projectIds.length === 0) return null;
 
-  return { projectId: projectIds[0], projectIds, page, size: 10 };
+  return { projectId: projectIds[0], page, size: 10 };
 }
 
 function projectsToOptions(projects: { projectId: number; title: string }[]): MyProjectOption[] {

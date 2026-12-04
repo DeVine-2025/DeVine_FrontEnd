@@ -17,7 +17,7 @@ export default function ProjectCard({ project, saved = false, onOpen, openLabel,
   return <article className={`explore-card project-card--${variant}${showProfiles ? ' project-card--profiles' : ''}${wideImage ? ' project-card--wide-image' : ''}`} data-project-id={project.id}>
           <CardBody className="explore-card-main" {...actionProps}>
             <div className="explore-art">{project.status && <ProjectStatusBadge status={project.status} />}<img src={project.thumbnail} alt="" /></div>
-            <div className="explore-card-info">{project.domain && <DomainBadge className="explore-domain" domain={project.domain} />}<div className="explore-card-heading"><h2>{project.title}</h2><p>{project.description}</p></div></div>
+            <div className="explore-card-info">{project.domain && <DomainBadge className="explore-domain" domain={project.domain} />}<div className="explore-card-heading"><h2>{project.title}</h2>{project.description && <p>{project.description}</p>}</div></div>
             <div className="explore-members">
               <div className="explore-member-line">
                 <div className="explore-member-avatars" aria-hidden="true">
@@ -28,7 +28,7 @@ export default function ProjectCard({ project, saved = false, onOpen, openLabel,
               </div>
               {project.memberCount.total > 0 && <RecruitmentProgress current={project.memberCount.current} total={project.memberCount.total} className="explore-progress" filledClassName="filled" />}
             </div>
-            <div className="explore-project-footer">{showTechStacks && <TechStackBadges stacks={project.techStacks} />}<div className="explore-project-meta" aria-label="프로젝트 진행 정보">{project.workMode && <span><Monitor aria-hidden="true" />{project.workMode}</span>}{project.duration && <span><Clock3 aria-hidden="true" />예상 {project.duration}</span>}{project.deadline.remaining !== null && <span><CalendarIcon aria-hidden="true" />{project.deadline.remaining > 0 ? `D-${project.deadline.remaining}` : project.deadline.remaining === 0 ? 'D-DAY' : '종료'}</span>}</div></div>
+            <div className="explore-project-footer">{showTechStacks && <TechStackBadges stacks={project.techStacks} />}<div className="explore-project-meta" aria-label="프로젝트 진행 정보">{project.workMode && <span><Monitor aria-hidden="true" />{project.workMode}</span>}{project.duration && <span><Clock3 aria-hidden="true" />예상 {project.duration}</span>}{project.deadline.remaining !== null && <span><CalendarIcon aria-hidden="true" />{project.status === 'inProgress' ? '진행 중' : project.status === 'completed' ? '완료' : project.deadline.remaining > 0 ? `D-${project.deadline.remaining}` : project.deadline.remaining === 0 ? 'D-DAY' : '마감'}</span>}</div></div>
           </CardBody>
           {onBookmarkChange && <BookmarkButton className="explore-bookmark" aria-label={project.title} bookmarked={saved} onBookmarkChange={onBookmarkChange} />}
         </article>;

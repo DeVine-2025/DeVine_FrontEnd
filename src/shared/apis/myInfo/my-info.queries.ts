@@ -3,6 +3,13 @@ import type { ApiResponse } from '@apis/base/api';
 import type { TechstackItem } from '@apis/techstacks';
 import type { GitRepoRequest, MyProfileResponse, MyReposResponse, MyContributionsResponse, UpdateProfileRequest } from '@apis/myInfo/myInfo';
 
+type GithubConnection = { githubLinked: boolean; githubUsername: string | null };
+
+async function getMyGithubConnection() {
+  const { data } = await axiosInstance.get<ApiResponse<GithubConnection>>('/api/v1/members/me/github');
+  return data.result;
+}
+
 export const getMyProfile = async (): Promise<MyProfileResponse> => {
   const { data } = await axiosInstance.get('/api/v1/members/me');
   return data;
@@ -91,6 +98,13 @@ export const getMemberGitContributions = async (
 }
 
 export const myInfoQueries = {
+  githubConnection: (userId?: string | null) => ({
+    queryKey: ['my-github-connection', userId],
+    queryFn: getMyGithubConnection,
+    enabled: !!userId,
+    retry: false,
+  }),
+
   profile: () => ({
     queryKey: ['member'],
     queryFn: getMyProfile,

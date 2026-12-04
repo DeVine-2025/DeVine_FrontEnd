@@ -96,6 +96,10 @@ const DeveloperSuggestPage = () => {
       return;
     }
     const trimmed = proposalContent.trim();
+    if (trimmed.length > 500) {
+      alert('제안 메시지는 500자까지 입력할 수 있어요.');
+      return;
+    }
     if (!trimmed) {
       return;
     }
@@ -229,6 +233,8 @@ const DeveloperSuggestPage = () => {
       <section className="mt-12 flex lg:max-2xl:mt-8 flex-col gap-5">
         <p className="font-bold text-3xl text-ui-1000">제안 내용</p>
         <textarea
+          required
+          maxLength={500}
           placeholder="제안 내용을 입력해주세요."
           value={proposalContent}
           onChange={(e) => setProposalContent(e.target.value)}

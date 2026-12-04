@@ -6,7 +6,7 @@ export const recommendationMockSources = [...new Map([...recommendedProjects, ..
 
 export const recommendationMockDeveloperProjects = recommendationMockSources.filter(project => project.status !== 'completed').map((project, index) => ({ projectId: -(index + 1), title: project.title }));
 
-export const recommendationMockDevelopers: RecommendDeveloperListItem[] = recommendedDevelopers.filter(developer => developer.role !== 'Product Designer').map(developer => ({
+export const recommendationMockDevelopers: RecommendDeveloperListItem[] = recommendedDevelopers.map(developer => ({
   id: `preview-${developer.id}`,
   nickname: developer.name,
   role: ({ 'Fullstack Developer': '풀스택', 'Frontend Developer': '프론트엔드', 'Backend Developer': '백엔드' } as Record<string, string>)[developer.role] ?? developer.role,

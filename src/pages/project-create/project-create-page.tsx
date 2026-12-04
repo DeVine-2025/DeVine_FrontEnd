@@ -48,17 +48,23 @@ function InputField({
   onChange,
   error,
   inputRef,
+  id,
+  maxLength,
 }: {
   placeholder: string;
   value: string;
   onChange: (next: string) => void;
   error?: boolean;
   inputRef?: Ref<HTMLInputElement>;
+  id?: string;
+  maxLength?: number;
 }) {
   const handleChange = (e: ChangeEvent<HTMLInputElement>) => onChange(e.target.value);
   return (
     <input
       ref={inputRef}
+      id={id}
+      maxLength={maxLength}
       value={value}
       placeholder={placeholder}
       onChange={handleChange}
@@ -93,7 +99,7 @@ function ImageSlot({
   return (
     <label
       htmlFor={loading ? undefined : inputId}
-      className="relative block h-[166px] w-[296px] cursor-pointer overflow-hidden rounded-[12px] bg-ui-50 data-[loading]:pointer-events-none"
+      className="relative block h-[166px] w-[296px] max-w-full cursor-pointer overflow-hidden rounded-[12px] bg-ui-50 data-[loading]:pointer-events-none"
       data-loading={loading ? true : undefined}
     >
       <input
@@ -170,6 +176,8 @@ function ProjectForm({ ownerId, editProjectId }: { ownerId?: string; editProject
     setDeadlineText,
     projectTitle,
     setProjectTitle,
+    projectSummary,
+    setProjectSummary,
     projectContent,
     setProjectContent,
     projectFeatures,
@@ -340,6 +348,7 @@ function ProjectForm({ ownerId, editProjectId }: { ownerId?: string; editProject
 
         const form = fromProjectResponse(project, makeId);
         setProjectTitle(form.title);
+        setProjectSummary(form.projectSummary);
         setProjectContent(form.summary);
         setProjectFeatures(form.features);
         setLocationText(form.location);
@@ -368,6 +377,11 @@ function ProjectForm({ ownerId, editProjectId }: { ownerId?: string; editProject
   const handleSubmit = async () => {
     if (isDev) console.log('[project-create] handleSubmit called');
     setSubmitError(null);
+    if (isEditMode && !editDataLoaded) return;
+    if (projectSummary.trim().length > 100) {
+      setSubmitError('한 줄 소개는 100자까지 입력할 수 있어요.');
+      return;
+    }
 
     const nextErrors = validateProjectForm({
       projectType, domain, progressType, progressPeriod, locationText, deadlineText,
@@ -413,7 +427,7 @@ function ProjectForm({ ownerId, editProjectId }: { ownerId?: string; editProject
       }
       const body = toProjectRequest({
         projectType, domain, progressType, progressPeriod, locationText, deadlineText,
-        recruitments, projectTitle, projectContent, projectFeatures, slotImages,
+        recruitments, projectTitle, projectSummary, projectContent, projectFeatures, slotImages,
       });
       if (isDev) {
         console.log('createProject body(final)', body);
@@ -480,7 +494,7 @@ function ProjectForm({ ownerId, editProjectId }: { ownerId?: string; editProject
   };
 
   return (
-    <div className="project-create-colors -mx-6 -my-8">
+    <div className="project-create-colors -my-8 sm:-mx-6">
       <section className="bg-[var(--ui-bg)]">
         <div className="mx-auto desktop-content w-[var(--desktop-content-width,100%)] max-w-[1018px] lg:max-2xl:max-w-[clamp(850px,68vw,990px)] px-6 py-[32px] lg:max-2xl:py-[24px]">
           <h1 className="text-[32px] leading-tight font-bold tracking-tight text-[var(--ui-900)] sm:text-[38px]">
@@ -492,7 +506,7 @@ function ProjectForm({ ownerId, editProjectId }: { ownerId?: string; editProject
         </div>
       </section>
 
-      <section className="-translate-x-1/2 relative left-1/2 w-screen bg-[var(--surface-page)] pt-[32px] pb-[64px] lg:max-2xl:pt-[24px]">
+      <section className="relative w-full bg-[var(--surface-page)] sm:-translate-x-1/2 sm:left-1/2 sm:w-screen pt-[32px] pb-[64px] lg:max-2xl:pt-[24px]">
         <div className="mx-auto desktop-content w-[var(--desktop-content-width,100%)] max-w-[1018px] lg:max-2xl:max-w-[clamp(850px,68vw,990px)] border border-[var(--ui-200)] bg-[var(--ui-bg)] px-6 py-[40px] lg:max-2xl:py-[28px]">
           <div className="mx-auto w-full max-w-[922px]">
             <div className="flex flex-col gap-[64px] lg:max-2xl:gap-[clamp(44px,6svh,56px)]">
@@ -830,6 +844,19 @@ function ProjectForm({ ownerId, editProjectId }: { ownerId?: string; editProject
                   </div>
 
                   <div className="flex flex-col gap-[12px]">
+                    <label htmlFor="project-summary" className="Headline1 font-medium text-[var(--ui-700)]">
+                      프로젝트 한 줄 소개 <span className="Caption1 text-[var(--ui-600)]">(선택 · 최대 100자)</span>
+                    </label>
+                    <InputField
+                      id="project-summary"
+                      value={projectSummary}
+                      maxLength={100}
+                      onChange={setProjectSummary}
+                      placeholder="예: 팀 일정과 할 일을 한곳에서 관리하는 서비스"
+                    />
+                  </div>
+
+                  <div className="flex flex-col gap-[12px]">
                     <Label>주요 기능</Label>
                     <div className="flex items-stretch gap-[8px]">
                       <input
@@ -881,9 +908,9 @@ function ProjectForm({ ownerId, editProjectId }: { ownerId?: string; editProject
                     ) : null}
                     <button
                       type="button"
-                      disabled={submitLoading}
+                      disabled={submitLoading || (isEditMode && !editDataLoaded)}
                       onClick={handleSubmit}
-                      className="Body1 h-[48px] w-[270px] cursor-pointer rounded-[12px] bg-[var(--project-create-accent,#6654F5)] font-medium text-[var(--surface-page)] transition-opacity hover:opacity-95 disabled:pointer-events-none disabled:opacity-60"
+                      className="Body1 h-[48px] w-[270px] max-w-full cursor-pointer rounded-[12px] bg-[var(--project-create-accent,#6654F5)] font-medium text-[var(--surface-page)] transition-opacity hover:opacity-95 disabled:pointer-events-none disabled:opacity-60"
                     >
                       {submitLoading
                         ? isEditMode

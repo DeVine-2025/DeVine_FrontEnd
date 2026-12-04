@@ -1,5 +1,7 @@
 import { useCreateReportMutation } from '@apis/report/report-mutation';
 import { CreateReportError } from '@apis/reports';
+import { myInfoQueries } from '@apis/myInfo/my-info.queries';
+import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@clerk/clerk-react';
 import Loading from '@components/common/Loading';
 import { useEffect, useRef, useState } from 'react';
@@ -10,9 +12,11 @@ const ReportLoadingPage = () => {
   const location = useLocation();
   const gitRepoId = location.state?.gitRepoId;
 
-  const { getToken } = useAuth();
+  const { getToken, userId } = useAuth();
   const { mutate } = useCreateReportMutation();
   const [error, setError] = useState<{ code?: string; message: string } | null>(null);
+
+  const github = useQuery({ ...myInfoQueries.githubConnection(userId), enabled: !!userId && error?.code === 'AUTH404_1' });
 
   // 추가: effect 중복 실행 방지
   const hasRequested = useRef(false);
@@ -61,6 +65,7 @@ const ReportLoadingPage = () => {
 
   if (error) {
     const isInsufficientCredit = error.code === 'TICKET400_2';
+    const needsGithub = error.code === 'AUTH404_1' && github.isSuccess && !github.data.githubLinked;
 
     return (
       <div className="flex w-full flex-col items-center justify-center px-6 pt-50 lg:max-2xl:pt-[clamp(64px,13svh,112px)]">
@@ -68,12 +73,14 @@ const ReportLoadingPage = () => {
           <p className="Title3 font-bold text-card-title">
             {isInsufficientCredit ? '리포트를 생성할 수 없어요' : '리포트 생성에 실패했어요'}
           </p>
-          <p className="mt-4 Body1 text-card-muted">{error.message}</p>
+          <p className="mt-4 Body1 text-card-muted">{needsGithub ? '리포트를 생성하려면 GitHub 계정을 연결해 주세요.' : error.message}</p>
           {isInsufficientCredit && (
             <p className="mt-2 Label1 text-card-muted">이용권을 구매한 뒤 다시 시도해 주세요.</p>
           )}
 
           <div className="mt-8 flex w-full flex-col gap-3">
+            {needsGithub && <button type="button" onClick={() => navigate('/my-info/setting')} className="my-info-control">GitHub 연결하기</button>}
+            {error.code === 'AUTH404_1' && github.isError && <button type="button" onClick={() => void github.refetch()} className="my-info-control">GitHub 연결 상태 다시 확인</button>}
             {isInsufficientCredit ? (
               <button
                 type="button"

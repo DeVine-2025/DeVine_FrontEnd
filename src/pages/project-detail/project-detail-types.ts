@@ -135,6 +135,7 @@ export const toProjectDetailInfoFromApi = (project: ProjectItem): ProjectDetailI
 
   return {
     id: String(project.projectId),
+    description: project.summary?.trim() || undefined,
     categoryLabel: project.projectFieldName,
     deadlineLabel: project.categoryName,
     title: project.title,

@@ -17,11 +17,14 @@ export type MatchingDeveloper = {
   developerId: number;
   developerNickname: string;
   developerImageUrl: string | null;
-  part: string;
-  partName: string;
+  part: string | null;
+  partName: string | null;
   categories: { genre: string; displayName: string }[];
   techStacks: string[];
   body: string | null;
+  matchingMessage?: string | null;
+  canViewDetail?: boolean;
+  developerWithdrawn?: boolean;
   matchingType: string;
   decision: string;
   createdAt: string;

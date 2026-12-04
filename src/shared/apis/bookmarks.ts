@@ -16,9 +16,10 @@ type GetBookmarksResponse = {
   message?: string;
 };
 
-export async function getBookmarks(token: string): Promise<BookmarkItem[]> {
+export async function getBookmarks(token: string, signal?: AbortSignal): Promise<BookmarkItem[]> {
   const res = await fetch(`${BASE_URL}/api/v1/bookmarks`, {
     method: 'GET',
+    signal,
     headers: {
       Authorization: `Bearer ${token}`,
     },

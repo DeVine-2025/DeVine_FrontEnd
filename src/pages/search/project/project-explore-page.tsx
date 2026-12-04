@@ -1,3 +1,4 @@
+import { mapApiProjectStatus } from '@components/cards/card-types';
 import ViewToggle from '@components/common/ViewToggle';
 import ProjectCard from '@components/cards/ProjectCard';
 import ChevronIcon from '@assets/icons/chevron-down.svg?react';
@@ -14,7 +15,7 @@ import { useAuth } from '@clerk/clerk-react';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { useMockData } from '../../../shared/config/data-mode';
-import type { ProjectItem } from '@t/project/api';
+import type { Position, ProjectItem } from '@t/project/api';
 import type { ProjectCardData } from '@components/cards/card-types';
 import DefaultImage from '@assets/images/devine-symbol.png';
 import { CardLoading } from '@components/common/LoadingLayouts';
@@ -28,12 +29,12 @@ type ExploreProject = ProjectCardData & { tags: string[]; recruiting: string; in
 export function mapApiProject(item: ProjectItem): ExploreProject {
   const positions = item.positions ?? item.recruitments ?? [];
   const domain = DOMAIN_REVERSE_MAP[item.category ?? ''] ?? item.categoryName;
-  const status = item.status === 'RECRUITING' ? 'recruiting' : item.status === 'IN_PROGRESS' ? 'inProgress' : item.status === 'COMPLETED' ? 'completed' : null;
+  const status = mapApiProjectStatus(item.status);
   return { id: String(item.projectId), title: item.title, thumbnail: item.thumbnailUrl || item.imageUrls?.[0] || DefaultImage,
     domain: DOMAIN_OPTIONS.find(option => option === domain) as Domain | undefined ?? null,
     memberCount: { current: positions.reduce((sum, position) => sum + (position.currentCount ?? 0), 0), total: positions.reduce((sum, position) => sum + (position.count ?? 0), 0) },
     deadline: { remaining: typeof item.daysUntilDeadline === 'number' ? item.daysUntilDeadline : null, date: item.recruitmentDeadline ?? '' }, status,
-    description: '', introduction: '', tags: [], recruiting: positions.map(position => position.positionName).filter(Boolean).join(' · '),
+    description: item.summary?.trim() ?? '', introduction: '', tags: [], recruiting: positions.map(position => position.positionName).filter(Boolean).join(' · '),
     techStacks: positions.flatMap(position => (position.techStacks ?? []).map(stack => stack.techStackName ?? stack.techStack ?? '').filter(Boolean)),
     duration: item.durationRangeName ?? (item.durationMonths ? `${item.durationMonths}개월` : ''), workMode: item.modeName ?? '' };
 }
@@ -43,11 +44,16 @@ const emptyFilters = (): Filters => ({ status: [], domain: [], tech: [], role: [
 const labels: Record<FilterKey, string> = { status: '모집 상태', domain: '카테고리', tech: '기술 스택', role: '모집 직군', mode: '진행 방식', members: '모집 인원', duration: '예상 기한' };
 const statusLabels: Record<HomeProject['status'], string> = { recruiting: '모집 중', inProgress: '진행 중', completed: '완료' };
 const unique = (values: string[]) => [...new Set(values)].sort((a, b) => a.localeCompare(b, 'ko'));
+const apiRolePositions: Record<string, Position | undefined> = {
+  '프론트엔드 개발자': 'FRONTEND',
+  '백엔드 개발자': 'BACKEND',
+  인프라: 'INFRA',
+};
 const options: Record<FilterKey, string[]> = {
   status: ['모집 중', '진행 중', '완료'],
   domain: ['전체', ...DOMAIN_OPTIONS],
   tech: useMockData ? unique(projects.flatMap(p => p.techStacks)) : unique(Object.keys(TECHSTACK_KEY_TO_NAME).map(getTechDisplayName)),
-  role: unique(projects.flatMap(p => p.recruiting.split(' · '))),
+  role: useMockData ? unique(projects.flatMap(p => p.recruiting.split(' · '))) : unique(Object.keys(apiRolePositions)),
   mode: unique(projects.map(p => p.workMode)),
   members: ['3명 이하', '4명', '5명 이상'],
   duration: Object.keys(PERIOD_TO_DURATION),
@@ -98,11 +104,20 @@ export default function ProjectExplorePage({ mode = 'search' }: { mode?: 'search
   const navigate = useNavigate();
   const saveBookmark = useChangeBookmark();
   const { data: bookmarkItems = [] } = useBookmarks({ enabled: !useMockData && !!isSignedIn });
-  const apiParams = buildParams({ projectTypes: [], domains: filters.domain, techStacks: filters.tech, expectedPeriods: filters.duration });
+  const apiParams = new URLSearchParams(buildParams({ projectTypes: [], domains: filters.domain, techStacks: filters.tech, expectedPeriods: filters.duration }));
+  filters.status.forEach(label => {
+    const code = { '모집 중': 'RECRUITING', '진행 중': 'IN_PROGRESS', 완료: 'COMPLETED' }[label];
+    if (code) apiParams.append('statuses', code);
+  });
+  filters.role.forEach(label => {
+    const position = apiRolePositions[label];
+    if (position) apiParams.append('positions', position);
+  });
+  const apiQueryString = apiParams.toString();
   const apiProjects = useInfiniteQuery({
-    queryKey: ['explore-projects', apiParams], enabled: !useMockData, initialPageParam: 1,
+    queryKey: ['explore-projects', apiQueryString], enabled: !useMockData, initialPageParam: 1,
     queryFn: async ({ pageParam, signal }) => {
-      const params = new URLSearchParams(apiParams);
+      const params = new URLSearchParams(apiQueryString);
       params.set('page', String(pageParam)); params.set('size', '20');
       return getProjects(params.toString(), (await getToken()) ?? undefined, signal);
     },
@@ -155,8 +170,12 @@ export default function ProjectExplorePage({ mode = 'search' }: { mode?: 'search
   }, []);
   const filtered = useMemo(() => {
     const term = query.trim().toLowerCase();
-    const result = sourceProjects.filter(project => (!term || [project.title, project.description, project.domain ?? '', ...project.tags, ...project.techStacks].some(value => value.toLowerCase().includes(term))) && keys.every(key => !filters[key].length || (!useMockData && ['domain', 'tech', 'duration'].includes(key)) || filters[key].some(value => matches(project, key, value))));
-    if (sort === 'deadline') return [...result].sort((a, b) => (a.deadline.remaining ?? Infinity) - (b.deadline.remaining ?? Infinity));
+    const result = sourceProjects.filter(project => (!term || [project.title, project.description, project.domain ?? '', ...project.tags, ...project.techStacks].some(value => value.toLowerCase().includes(term))) && keys.every(key => !filters[key].length || (!useMockData && ['status', 'domain', 'tech', 'role', 'duration'].includes(key)) || filters[key].some(value => matches(project, key, value))));
+    if (sort === 'deadline') {
+      const remaining = (project: ExploreProject) => project.status === 'recruiting' && project.deadline.remaining != null && project.deadline.remaining >= 0
+        ? project.deadline.remaining : Infinity;
+      return result.sort((a, b) => remaining(a) - remaining(b));
+    }
     if (sort === 'name') return [...result].sort((a, b) => a.title.localeCompare(b.title, 'ko'));
     return result;
   }, [filters, query, sort, sourceProjects]);

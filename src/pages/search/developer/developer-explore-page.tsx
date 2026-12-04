@@ -17,6 +17,7 @@ import ExploreTabs from '../explore-tabs';
 import ExploreSelectedFilters from '../explore-selected-filters';
 import { getTechDisplayName } from '@components/cards/TechStackBadges';
 import DeveloperCard from '@components/cards/DeveloperCard';
+import { isDeveloperPosition } from '@t/member';
 import '../explore-shared.css';
 import './developer-explore-page.css';
 
@@ -25,7 +26,7 @@ const groups = [
   { label: '백엔드', stacks: [...BACKEND_LANGUAGE, ...BACKEND_FRAMEWORK, ...BACKEND_DATABASE] },
   { label: '인프라', stacks: [...INFRA_CLOUD, ...INFRA_CONTAINER] },
 ];
-const positions = [{ code: 'FRONTEND', label: '프론트엔드' }, { code: 'BACKEND', label: '백엔드' }, { code: 'INFRA', label: '인프라' }];
+const positions = [{ code: 'FRONTEND', label: '프론트엔드' }, { code: 'BACKEND', label: '백엔드' }, { code: 'INFRA', label: '인프라' }] as const;
 
 function FilterGroup({ title, children, initialOpen = false }: { title: string; children: ReactNode; initialOpen?: boolean }) {
   const [open, setOpen] = useState(initialOpen);
@@ -80,13 +81,13 @@ export default function DeveloperExplorePage({ mode = 'search' }: { mode?: 'sear
   const techNames = useMemo(() => techs.map(key => TECHSTACK_KEY_TO_NAME[normalizeTechstackKey(key)]).filter((value): value is string => Boolean(value)), [techs]);
   const categories = useMemo(() => domains.map(domain => DOMAIN_LABEL_TO_CODE[domain as keyof typeof DOMAIN_LABEL_TO_CODE]), [domains]);
   const query = useInfiniteQuery({
-    queryKey: ['explore-developers', categories, techNames],
+    queryKey: ['explore-developers', categories, techNames, selectedPositions],
     initialPageParam: 1,
-    queryFn: async ({ pageParam, signal }) => getDevelopers({ page: pageParam, size: 10, categories, techNames }, await getToken(), signal),
+    queryFn: async ({ pageParam, signal }) => getDevelopers({ page: pageParam, size: 10, categories, techNames, positions: selectedPositions.filter(isDeveloperPosition) }, await getToken(), signal),
     getNextPageParam: page => page.last || page.page >= page.totalPages ? undefined : page.page + 1,
   });
   const searchTerm = search.trim().toLowerCase();
-  const developers = query.data?.pages.flatMap(page => page.content).filter(item => item.member?.mainType !== 'PM' && (!selectedPositions.length || (item.techstacks ?? []).some(stack => stack.genre == null && selectedPositions.includes(stack.name))) && (!searchTerm || [item.member.nickname, item.member.body ?? '', ...(item.techstacks ?? []).map(stack => stack.name)].some(value => value.toLowerCase().includes(searchTerm)))) ?? [];
+  const developers = query.data?.pages.flatMap(page => page.content).filter(item => item.member?.mainType !== 'PM' && (!searchTerm || [item.member.nickname, item.member.body ?? '', ...(item.techstacks ?? []).map(stack => stack.name)].some(value => value.toLowerCase().includes(searchTerm)))) ?? [];
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -97,8 +98,8 @@ export default function DeveloperExplorePage({ mode = 'search' }: { mode?: 'sear
   }, []);
 
   useEffect(() => {
-    if ((searchTerm || selectedPositions.length > 0) && query.hasNextPage && !query.isFetching && !query.isFetchNextPageError) void query.fetchNextPage();
-  }, [searchTerm, selectedPositions.length, query.hasNextPage, query.isFetching, query.isFetchNextPageError, query.fetchNextPage]);
+    if (searchTerm && query.hasNextPage && !query.isFetching && !query.isFetchNextPageError) void query.fetchNextPage();
+  }, [searchTerm, query.hasNextPage, query.isFetching, query.isFetchNextPageError, query.fetchNextPage]);
 
   useEffect(() => {
     let active = true;
@@ -118,7 +119,7 @@ export default function DeveloperExplorePage({ mode = 'search' }: { mode?: 'sear
 
   useEffect(() => {
     const target = loadMoreRef.current;
-    if (!target || searchTerm || selectedPositions.length > 0 || !query.hasNextPage || query.isFetchingNextPage || query.isFetchNextPageError || typeof IntersectionObserver === 'undefined') return;
+    if (!target || searchTerm || !query.hasNextPage || query.isFetchingNextPage || query.isFetchNextPageError || typeof IntersectionObserver === 'undefined') return;
     const observer = new IntersectionObserver(entries => { if (entries.some(entry => entry.isIntersecting)) void query.fetchNextPage(); }, { rootMargin: '0px 0px 200px' });
     observer.observe(target);
     return () => observer.disconnect();
@@ -183,7 +184,7 @@ export default function DeveloperExplorePage({ mode = 'search' }: { mode?: 'sear
       <div ref={listRef} className={`developer-explore-list developer-explore-${view}`}>
         {query.isError && !query.data && <div className="developer-list-message" role="alert">개발자를 불러오지 못했어요. <button type="button" onClick={() => void query.refetch()}>다시 시도</button></div>}
         {!query.isPending && !query.isError && !query.hasNextPage && developers.length === 0 && <div className="explore-empty"><strong>조건에 맞는 개발자가 없어요.</strong><p>검색어나 필터를 바꿔 다시 찾아보세요.</p><button type="button" onClick={() => { setTechs([]); setDomains([]); setSelectedPositions([]); setSearch(''); }}>검색 및 필터 초기화</button></div>}
-        {developers.map(developer => <DeveloperCard key={developer.member.nickname} developer={developer} bookmarked={bookmarks[developer.member.nickname] != null} pending={pending.has(developer.member.nickname)} variant={view} showTechStacks={false} onBookmarkChange={next => changeBookmark(developer.member.nickname, next)} />)}
+        {developers.map(developer => <DeveloperCard key={developer.member.nickname} developer={developer} bookmarked={bookmarks[developer.member.nickname] != null} pending={pending.has(developer.member.nickname)} variant={view} onBookmarkChange={next => changeBookmark(developer.member.nickname, next)} />)}
       </div>
       {query.hasNextPage && <div ref={loadMoreRef} className="explore-load-more"><button type="button" disabled={query.isFetchingNextPage} onClick={() => void query.fetchNextPage()}>{query.isFetchingNextPage ? '불러오는 중...' : '개발자 더 보기'}</button></div>}
       {query.isFetchNextPageError && <p className="developer-list-message" role="alert">추가 결과를 불러오지 못했어요. 더 보기로 다시 시도해 주세요.</p>}

@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useInfiniteQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
-import { useUser } from '@clerk/clerk-react';
+import { useAuth } from '@clerk/clerk-react';
 import { useAuthMe } from '@hooks/useAuthMe';
 
 import CheckBox from '@components/report/CheckBox';
@@ -13,9 +13,9 @@ import { BeatLoader } from 'react-spinners';
 
 const ReportCreatePage = () => {
   const [selectedId, setSelectedId] = useState<number | null>(null);
-  const { user } = useUser();
+  const { userId } = useAuth();
   const memberQuery = useAuthMe();
-  const githubLinked = user?.externalAccounts.some((account) => account.provider === 'github');
+  const github = useQuery({ ...myInfoQueries.githubConnection(userId), enabled: !!userId && memberQuery.data?.isRegistered === true });
 
   const {
     data,
@@ -29,7 +29,7 @@ const ReportCreatePage = () => {
     isFetchingNextPage,
   } = useInfiniteQuery({
     ...myInfoQueries.reposInfinite(),
-    queryKey: ['repos', import.meta.env.VITE_API_BASE_URL, user?.id],
+    queryKey: ['repos', import.meta.env.VITE_API_BASE_URL, userId],
     enabled: memberQuery.data?.isRegistered === true,
   });
 
@@ -39,7 +39,7 @@ const ReportCreatePage = () => {
   const navigate = useNavigate();
   const errorCode = isAxiosError(error) ? error.response?.data?.code : undefined;
   const needsSignup = errorCode === 'AUTH403_1';
-  const needsGithub = errorCode === 'AUTH404_1' && githubLinked === false;
+  const needsGithub = errorCode === 'AUTH404_1' && github.isSuccess && github.data.githubLinked === false;
   const authenticationFailed = isAxiosError(error) && error.response?.status === 401;
   const feedback = needsSignup
     ? '서비스 회원가입을 완료해야 레포지토리를 불러올 수 있어요.'
@@ -66,6 +66,7 @@ const ReportCreatePage = () => {
       return;
     }
     if (isError || repo.length === 0) {
+      if (errorCode === 'AUTH404_1') await github.refetch();
       await refetch();
       return;
     }

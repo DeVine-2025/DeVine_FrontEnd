@@ -314,13 +314,16 @@ export function useProfileEditForm() {
       });
     }
 
-    const updateData: UpdateProfileRequest = {
+    const contactsChanged = email !== originalData.email
+      || githubLink !== originalData.githubLink
+      || linkedInLink !== originalData.linkedInLink;
+    const updateData: Partial<UpdateProfileRequest> = {
       nickname,
       ...(imageUrl !== originalData.imageUrl && { imageUrl }),
       address,
       body: introduction,
       ...(domainsChanged && { domains: domains.map((domain) => DOMAIN_MAP[domain] || domain) }),
-      contacts,
+      ...(contactsChanged && { contacts }),
       mainType,
       disclosure,
       proposalAlarm: profileData?.result?.member?.proposalAlarm ?? false,

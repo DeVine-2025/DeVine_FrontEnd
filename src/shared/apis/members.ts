@@ -1,4 +1,5 @@
 import { buildQuery } from '@libs/queryString';
+import { isDeveloperPosition, ROLE_LABEL, type DeveloperPosition } from '@t/member';
 
 type RecommendDeveloperPreviewItem = {
   memberId?: number;
@@ -6,6 +7,7 @@ type RecommendDeveloperPreviewItem = {
   image: string | null;
   body: string;
   techstacks: string[];
+  positions?: DeveloperPosition[];
   domains?: string[];
   mainType?: string;
   bookmarked?: boolean;
@@ -14,6 +16,7 @@ type RecommendDeveloperPreviewItem = {
 
 type RecommendDeveloperPreviewRaw = {
   memberId?: number;
+  positions?: DeveloperPosition[];
   nickname?: string;
   image?: string | null;
   body?: string;
@@ -165,7 +168,8 @@ export async function getRecommendDevelopersPreview(
       nickname: item.nickname ?? member?.nickname ?? '',
       image: item.image ?? member?.imageUrl ?? null,
       body: item.body ?? member?.body ?? '',
-      techstacks,
+      techstacks: techstacks.filter(name => !isDeveloperPosition(name)),
+      positions: item.positions?.filter(isDeveloperPosition),
       domains: item.domains ?? [],
       mainType: item.mainType ?? member?.mainType,
       bookmarked: item.bookmarked,
@@ -238,10 +242,9 @@ export async function getMyProjects(token: string, signal?: AbortSignal): Promis
 export type GetRecommendMembersParams = {
   /** 서버 필수: 해당 프로젝트에 맞는 개발자 추천 */
   projectId: number;
-  projectIds?: number[];
-  category?: string;
-  techGenre?: string;
-  techstackName?: string;
+  categories?: string[];
+  techstackNames?: string[];
+  positions?: DeveloperPosition[];
   page?: number;
   size?: number;
 };
@@ -381,6 +384,7 @@ function mapRecommendMemberToListItem(
   const raw = dto as Record<string, unknown>;
   const mainType = pickMainType(raw);
   const isPm = mainType === 'PM';
+  const positions = Array.isArray(raw.positions) ? raw.positions.filter(isDeveloperPosition) : [];
   const memberId =
     (typeof dto.memberId === 'number' && dto.memberId > 0 ? dto.memberId : undefined) ??
     (typeof dto.id === 'number' && dto.id > 0 ? dto.id : undefined) ??
@@ -455,7 +459,7 @@ function mapRecommendMemberToListItem(
         }
         return { id: `t-${index}-${i}`, name };
       })
-      .filter((t) => t.name.length > 0);
+      .filter((t) => t.name.length > 0 && !isDeveloperPosition(t.name));
   })();
   return {
     id: `member-${memberId ?? index}-${nickname || index}`,
@@ -464,7 +468,7 @@ function mapRecommendMemberToListItem(
     profileImageUrl: profileImageUrl ?? undefined,
     introduction,
     techStack,
-    role: isPm ? 'PM' : '개발자',
+    role: isPm ? 'PM' : ROLE_LABEL[positions[0] ?? 'DEVELOPER'],
     roleTone: isPm ? 'blue' : 'green',
     domains: (() => {
       const raw = dto as Record<string, unknown>;
@@ -528,10 +532,9 @@ export async function getRecommendMembers(
 ): Promise<RecommendMembersResult> {
   const qs = buildQuery({
     projectId: params?.projectId,
-    projectIds: params?.projectIds,
-    category: params?.category,
-    techGenre: params?.techGenre,
-    techstackName: params?.techstackName,
+    categories: params?.categories,
+    techstackNames: params?.techstackNames,
+    positions: params?.positions,
     page: params?.page ?? 1,
     size: params?.size ?? 10,
   });
@@ -545,28 +548,7 @@ export async function getRecommendMembers(
   });
 
   const json = (await res.json().catch(() => null)) as RecommendMembersResponse | null;
-  if (!res.ok) {
-    const url = `${BASE_URL}/api/v1/members/recommend${qs}`;
-    console.error('[추천 개발자 API] 요청 실패', {
-      url,
-      status: res.status,
-      params: {
-        projectId: params?.projectId,
-        projectIds: params?.projectIds,
-        category: params?.category,
-        techGenre: params?.techGenre,
-        techstackName: params?.techstackName,
-        page: params?.page,
-        size: params?.size,
-      },
-      responseBody: json,
-    });
-    const message =
-      json && typeof (json as { message?: string }).message === 'string'
-        ? (json as { message: string }).message
-        : `요청 실패 (${res.status})`;
-    throw new Error(message);
-  }
+  if (!res.ok) throw new Error('추천 개발자를 불러오지 못했어요.');
 
   const page = json?.result;
   const content = page?.content ?? [];

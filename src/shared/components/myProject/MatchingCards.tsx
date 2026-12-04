@@ -156,7 +156,7 @@ export default function MatchingInbox({
       <div className="matching-detail-section"><h3>지원 정보</h3>
         {item.createdAt && <div className="matching-detail-info"><span><CalendarDays size={18} aria-hidden="true" /> 지원일</span><strong><MatchingDate value={item.createdAt} /></strong></div>}
         <div className="matching-detail-info"><span>{item.incoming ? <Inbox size={18} aria-hidden="true" /> : <Send size={18} aria-hidden="true" />} 지원 유형</span><strong>{item.incoming ? copy.incoming : copy.outgoing}</strong></div>
-        {role === 'pm' && item.subtitle && <div className="matching-detail-info"><span><UserRound size={18} aria-hidden="true" /> 지원 포지션</span><strong>{item.subtitle}</strong></div>}
+        {item.subtitle && <div className="matching-detail-info"><span><UserRound size={18} aria-hidden="true" /> 지원 포지션</span><strong>{item.subtitle}</strong></div>}
       </div>
       <div className="matching-detail-section matching-message">
         <div className="matching-message-heading">

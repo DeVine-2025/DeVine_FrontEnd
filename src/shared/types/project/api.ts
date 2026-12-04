@@ -38,6 +38,7 @@ export type ProjectPosition = {
 export type ProjectItem = {
   projectId: number;
   title: string;
+  summary?: string | null;
   projectField: ProjectField;
   projectFieldName: string;
   category?: Category;

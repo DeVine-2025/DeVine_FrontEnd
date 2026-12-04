@@ -109,6 +109,7 @@ export function toProjectRequest({
   deadlineText,
   recruitments,
   projectTitle,
+  projectSummary,
   projectContent,
   projectFeatures,
   slotImages,
@@ -121,6 +122,7 @@ export function toProjectRequest({
   | 'deadlineText'
   | 'recruitments'
   | 'projectTitle'
+  | 'projectSummary'
   | 'projectContent'
   | 'projectFeatures'
   | 'slotImages'
@@ -156,6 +158,7 @@ export function toProjectRequest({
     recruitmentDeadline,
     recruitments: recruitmentsPayload,
     title: projectTitle.trim(),
+    summary: projectSummary.trim() || null,
     content: joinProjectFeatures(projectContent || '', projectFeatures.split('\n')),
     imageIds: slotImages
       .map((s) => s?.imageId)
@@ -192,21 +195,17 @@ export function fromProjectResponse(
       })
     : undefined;
 
-  const imgUrls =
-    project.imageUrls ??
-    project.images?.map((i) => i.imageUrl ?? i.url).filter(Boolean) ??
-    [];
-  let slotImages: [SlotImage, SlotImage, SlotImage] | undefined;
-  if (imgUrls.length > 0) {
-    const slots: [SlotImage, SlotImage, SlotImage] = [null, null, null];
-    imgUrls.slice(0, 3).forEach((url, i) => {
-      if (url) slots[i] = { imageId: 0, imageUrl: url };
-    });
-    slotImages = slots;
-  }
+  const images = project.images?.length ? project.images : project.imageUrls?.map(imageUrl => ({ imageUrl, imageId: 0, url: undefined }));
+  const slotImages: [SlotImage, SlotImage, SlotImage] = [null, null, null];
+  const validImages = images?.flatMap(image => {
+    const imageUrl = image.imageUrl ?? image.url;
+    return imageUrl ? [{ imageId: image.imageId ?? 0, imageUrl }] : [];
+  });
+  validImages?.slice(0, 3).forEach((image, index) => { slotImages[index] = image; });
 
   return {
     title: project.title ?? '',
+    projectSummary: project.summary ?? '',
     summary,
     features: features.join('\n'),
     location: project.location ?? '',

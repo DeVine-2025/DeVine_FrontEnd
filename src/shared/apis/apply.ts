@@ -68,14 +68,14 @@ export async function updateMyApply(projectId: number, part: string, token: stri
   return res.json().catch(() => null);
 }
 
-export async function applyProject(projectId: number, part: string, token: string) {
+export async function applyProject(projectId: number, part: string, content: string, token: string) {
   const res = await fetch(`${BASE_URL}/api/v1/matching/applications/projects/${projectId}`, {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${token}`,
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({ part }),
+    body: JSON.stringify({ part, content }),
   });
 
   if (!res.ok) {

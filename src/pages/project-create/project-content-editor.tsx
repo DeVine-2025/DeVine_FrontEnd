@@ -115,8 +115,8 @@ export default function ProjectContentEditor({
         error && 'ring-2 ring-form-error ring-offset-0',
       )}
     >
-      <div className="flex h-[48px] items-center border-[var(--ui-300)] border-b px-[14px]">
-        <div className="flex items-center gap-[22px]">
+      <div className="flex min-h-[48px] items-center border-[var(--ui-300)] border-b px-[14px] py-[8px] sm:py-0">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-[12px] gap-y-[4px] sm:gap-x-[22px]">
           <div className="flex items-center gap-[8px]">
             <ToolbarButton
               Icon={TablerIconH1}

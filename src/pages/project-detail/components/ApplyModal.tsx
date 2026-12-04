@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { cn } from '@libs/cn';
 
 type RoleOption = { key: string; label: string };
@@ -12,7 +13,7 @@ type ApplyModalProps = {
   roleOptions: RoleOption[];
   onSelectRole: (key: string) => void;
   onToggleRoleMenu: () => void;
-  onApply: () => void;
+  onApply: (message: string) => void;
   onClose: () => void;
 };
 
@@ -29,12 +30,15 @@ export default function ApplyModal({
   onApply,
   onClose,
 }: ApplyModalProps) {
+  const [message, setMessage] = useState('');
+  const canSubmit = !!selectedRole && !isApplying && (hasApplied || (!!message.trim() && message.trim().length <= 500));
   const baseButtonStyle =
     'cursor-pointer h-[44px] w-full rounded-[12px] text-[14px] font-semibold transition-colors duration-200';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30">
+    <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/30 p-4">
       <div
+        role="dialog" aria-modal="true" aria-labelledby="apply-project-title"
         className="relative w-full max-w-[360px] rounded-[24px] px-10 py-12 text-center shadow-[0_20px_60px_rgba(0,0,0,0.2)]"
         style={{ backgroundColor: '#212328' }}
       >
@@ -47,7 +51,7 @@ export default function ApplyModal({
           ✕
         </button>
         <div className="flex flex-col gap-2 pt-3">
-          <h2
+          <h2 id="apply-project-title"
             className="font-semibold text-[18px] leading-[24px]"
             style={{ color: '#F8F9FB' }}
           >
@@ -120,13 +124,23 @@ export default function ApplyModal({
             )}
           </div>
 
+          {!hasApplied && <label className="grid w-full gap-2 text-left text-[13px]">
+            지원 메시지
+            <textarea required maxLength={500} rows={4} value={message}
+              onChange={event => setMessage(event.target.value)}
+              className="w-full resize-y rounded-lg border border-[var(--project-control-border)] bg-[var(--surface-page)] p-3 text-[14px]"
+              placeholder="지원 동기나 함께하고 싶은 이유를 적어 주세요."
+            />
+            <span className="text-right text-[var(--text-secondary)]">{message.length}/500</span>
+          </label>}
+
           <button
             type="button"
-            disabled={!selectedRole || isApplying}
-            onClick={onApply}
+            disabled={!canSubmit}
+            onClick={() => onApply(message.trim())}
             className={cn(
               baseButtonStyle,
-              selectedRole && !isApplying
+              canSubmit
                 ? 'bg-[#6654F5] text-white hover:opacity-90'
                 : 'cursor-not-allowed bg-[var(--ui-100)] text-[var(--ui-400)]',
             )}

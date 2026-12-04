@@ -14,6 +14,7 @@ export interface ProjectDraftState {
   locationText: string;
   deadlineText: string;
   projectTitle: string;
+  projectSummary: string;
   projectContent: string;
   projectFeatures: string;
   projectType: string | null;
@@ -29,6 +30,7 @@ export interface ProjectDraftState {
   setLocationText: (v: string) => void;
   setDeadlineText: (v: string) => void;
   setProjectTitle: (v: string) => void;
+  setProjectSummary: (v: string) => void;
   setProjectContent: (v: string) => void;
   setProjectFeatures: (v: string) => void;
   setProjectType: (v: string | null) => void;
@@ -50,6 +52,7 @@ const defaultState = {
   locationText: '',
   deadlineText: '',
   projectTitle: '',
+  projectSummary: '',
   projectContent: '',
   projectFeatures: '',
   projectType: null as string | null,
@@ -69,6 +72,7 @@ const initializeDraft: StateCreator<ProjectDraftState> = (set) => ({
   setLocationText: (v) => set({ locationText: v }),
   setDeadlineText: (v) => set({ deadlineText: v }),
   setProjectTitle: (v) => set({ projectTitle: v }),
+  setProjectSummary: (v) => set({ projectSummary: v }),
   setProjectContent: (v) => set({ projectContent: v }),
   setProjectFeatures: (v) => set({ projectFeatures: v }),
   setProjectType: (v) => set({ projectType: v }),

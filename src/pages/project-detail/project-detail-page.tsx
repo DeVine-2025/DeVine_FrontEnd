@@ -32,6 +32,7 @@ const ProjectDetailPage = () => {
     isOwner,
     creatorImage,
     bookmarkState,
+    bookmarkPending,
     handleBookmarkChange,
     handleCancelApply,
     openApplyModal,
@@ -139,7 +140,7 @@ const ProjectDetailPage = () => {
               </p>
             )}
           </div>
-          <BookmarkButton bookmarked={bookmarkState.bookmarked} onBookmarkChange={handleBookmarkChange}
+          <BookmarkButton bookmarked={bookmarkState.bookmarked} onBookmarkChange={handleBookmarkChange} pending={bookmarkPending}
             className="h-[36px] w-[36px] shrink-0 rounded-md"
             iconClassName="h-[20px] w-[20px]" aria-label="북마크" />
         </header>

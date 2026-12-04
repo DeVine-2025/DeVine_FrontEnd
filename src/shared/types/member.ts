@@ -42,3 +42,9 @@ export const DOMAIN_CODE_TO_LABEL: Record<MemberSearchCategory, string> = {
   AI_DATA: 'AI/데이터',
   ETC: '기타',
 };
+
+export type DeveloperPosition = 'BACKEND' | 'FRONTEND' | 'INFRA';
+
+export function isDeveloperPosition(value: unknown): value is DeveloperPosition {
+  return value === 'BACKEND' || value === 'FRONTEND' || value === 'INFRA';
+}

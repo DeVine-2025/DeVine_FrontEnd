@@ -19,7 +19,12 @@ export type MatchingProject = {
   thumbnailUrl?: string | null;
   modeName?: string;
   durationRangeName?: string;
-  content?: string;
+  content?: string | null;
+  matchingMessage?: string | null;
+  part?: string | null;
+  partName?: string | null;
+  canViewDetail?: boolean;
+  projectDeleted?: boolean;
 };
 
 export type Page<T> = {

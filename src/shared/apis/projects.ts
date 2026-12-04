@@ -66,6 +66,7 @@ export type CreateProjectBody = {
   recruitmentDeadline: string;
   recruitments: Array<{ position: string; count: number; techStacks: string[] }>;
   title: string;
+  summary: string | null;
   content: string;
   imageIds: number[];
 };
