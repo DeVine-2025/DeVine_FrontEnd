@@ -1,5 +1,6 @@
 import type { ApiResponse } from '@apis/base/api';
 import { axiosInstance } from '@apis/instance';
+import type { AdminPayment } from './payment';
 
 export type AdminMemberListItem = {
   name: string | null;
@@ -20,12 +21,9 @@ export type AdminMemberPage = {
 };
 
 export type AdminMemberPaymentSummary = {
-  paymentId?: number | null;
-  memberNickname?: string | null;
-  orderName?: string | null;
-  amount?: number | null;
-  paidAt?: string | null;
-  status?: string | null;
+  totalCount: number;
+  totalAmount: number;
+  recentPayments: { paymentId: number; orderName: string; amount: number; createdAt: string }[];
 };
 
 export type AdminMemberDetail = {
@@ -36,7 +34,7 @@ export type AdminMemberDetail = {
   status: string;
   scheduledWithdrawalAt: string | null;
   createdAt: string;
-  paymentSummary: AdminMemberPaymentSummary | null;
+  paymentSummary: AdminMemberPaymentSummary | AdminPayment | null;
   loginHistory?: Array<{ loginAt?: string | null }> | null;
 };
 

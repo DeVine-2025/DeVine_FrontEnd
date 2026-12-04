@@ -1,5 +1,5 @@
-import { axiosInstance } from '@apis/instance';
 import type { ApiResponse } from '@apis/base/api';
+import { axiosInstance } from '@apis/instance';
 
 export type AdminCouponCode = {
   code: string;
@@ -22,18 +22,14 @@ export type AdminCoupon = {
   validFrom: string;
   validUntil: string;
   isActive: boolean;
-  description: string;
+  description: string | null;
   createdAt: string;
-  codes: AdminCouponCode[];
-};
-
-type PageMetadata = {
-  totalPages?: number;
+  codes: AdminCouponCode[] | null;
 };
 
 export type AdminCouponPage = {
   content: AdminCoupon[];
-  page?: PageMetadata;
+  page?: number | { totalPages?: number };
   totalPages?: number;
 };
 
@@ -41,10 +37,10 @@ export type CreateAdminCouponRequest = {
   name: string;
   discountType: AdminCouponDiscountType;
   discountValue: number;
-  applicableTicketProductId: number;
+  applicableTicketProductId: number | null;
   validFrom: string;
   validUntil: string;
-  totalIssueLimit: number;
+  totalIssueLimit: number | null;
   description: string;
 };
 

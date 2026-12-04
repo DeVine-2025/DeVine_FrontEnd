@@ -1,19 +1,19 @@
-import ArrowLeftAdminIcon from '@assets/icons/arrow-left-admin.svg?react';
 import AdminAttachMoneyIcon from '@assets/icons/admin-attach-money.svg?react';
 import AdminCreditScoreIcon from '@assets/icons/admin-credit-score.svg?react';
-import AdminDemographyIcon from '@assets/icons/admin-demography.svg?react';
 import AdminVerifiedUserIcon from '@assets/icons/admin-verified-user.svg?react';
 import AdminWarningIcon from '@assets/icons/admin-warning.svg?react';
+import ArrowLeftAdminIcon from '@assets/icons/arrow-left-admin.svg?react';
+import { cn } from '@libs/cn';
 import { useQuery } from '@tanstack/react-query';
 import dayjs from 'dayjs';
 import { type ReactNode, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { cn } from '@libs/cn';
 import { type AdminMemberStatusAction, getAdminMemberDetail } from '../../apis/member';
-import { MemberStatusModal } from '../../components/member-status-modal';
 import { AdminPageTitle } from '../../components/common/admin-page-title';
+import { MemberStatusModal } from '../../components/member-status-modal';
 
-const CARD_CLASS = 'rounded-[10px] border border-[var(--ui-200)] bg-[var(--ui-bg)] p-[24px] lg:max-2xl:p-[18px]';
+const CARD_CLASS =
+  'rounded-[10px] border border-[var(--ui-200)] bg-[var(--ui-bg)] p-[24px] lg:max-2xl:p-[18px]';
 const SECTION_TITLE_CLASS = 'Headline1 font-semibold text-[var(--ui-1000)]';
 
 function InfoCell({ label, value }: { label: string; value: string }) {
@@ -25,15 +25,7 @@ function InfoCell({ label, value }: { label: string; value: string }) {
   );
 }
 
-function SummaryItem({
-  icon,
-  label,
-  value,
-}: {
-  icon: ReactNode;
-  label: string;
-  value?: string;
-}) {
+function SummaryItem({ icon, label, value }: { icon: ReactNode; label: string; value?: string }) {
   return (
     <div className="flex h-[60px] items-center justify-center gap-[8px] rounded-[10px] border border-[var(--ui-200)] px-[16px]">
       {icon}
@@ -54,7 +46,7 @@ const STATUS_LABELS: Record<string, string> = {
 const STATUS_ACTIONS: Record<string, AdminMemberStatusAction[]> = {
   ACTIVE: ['SUSPEND', 'FORCE_WITHDRAW'],
   INACTIVE: ['SUSPEND', 'FORCE_WITHDRAW'],
-  SUSPENDED: ['UNSUSPEND', 'FORCE_WITHDRAW'],
+  SUSPENDED: ['UNSUSPEND'],
   PENDING_WITHDRAWAL: ['CANCEL_WITHDRAWAL'],
 };
 
@@ -96,13 +88,6 @@ const MAIN_TYPE_LABELS: Record<string, string> = {
   PM: 'PM',
 };
 
-const PAYMENT_STATUS_LABELS: Record<string, string> = {
-  PAID: '결제 완료',
-  REFUNDED: '환불 완료',
-  CANCELLED: '결제 취소',
-  FAILED: '결제 실패',
-};
-
 const formatDateTime = (value?: string | null) => {
   if (!value) return '-';
 
@@ -111,13 +96,12 @@ const formatDateTime = (value?: string | null) => {
 };
 
 export default function UserDetailPage() {
-  const { nickname } = useParams();
+  const { nickname = '' } = useParams();
   const [selectedAction, setSelectedAction] = useState<AdminMemberStatusAction | null>(null);
-  const decodedNickname = nickname ? decodeURIComponent(nickname) : '';
   const { data, isError, isPending } = useQuery({
-    queryKey: ['admin', 'members', 'detail', decodedNickname],
-    queryFn: () => getAdminMemberDetail(decodedNickname),
-    enabled: Boolean(decodedNickname),
+    queryKey: ['admin', 'members', 'detail', nickname],
+    queryFn: () => getAdminMemberDetail(nickname),
+    enabled: Boolean(nickname),
   });
   const loginHistory = [...(data?.loginHistory ?? [])].sort((a, b) => {
     const aTimestamp = a.loginAt ? dayjs(a.loginAt).valueOf() : 0;
@@ -125,14 +109,6 @@ export default function UserDetailPage() {
     return bTimestamp - aTimestamp;
   });
   const paymentSummary = data?.paymentSummary;
-  const hasPaymentSummary = Boolean(
-    paymentSummary &&
-      (paymentSummary.paymentId != null ||
-        paymentSummary.orderName ||
-        paymentSummary.amount != null ||
-        paymentSummary.paidAt ||
-        paymentSummary.status),
-  );
   const availableActions = STATUS_ACTIONS[data?.status ?? ''] ?? [];
 
   return (
@@ -158,17 +134,14 @@ export default function UserDetailPage() {
 
       {isError && (
         <div
-          className={cn(
-            CARD_CLASS,
-            'mt-[28px] py-[80px] text-center text-[var(--negative-text)]',
-          )}
+          className={cn(CARD_CLASS, 'mt-[28px] py-[80px] text-center text-[var(--negative-text)]')}
         >
           유저 정보를 불러오지 못했습니다.
         </div>
       )}
 
       {data && (
-        <div className="mt-[28px] grid grid-cols-1 gap-[24px] lg:max-2xl:gap-[18px] lg:max-2xl:p-[18px] lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+        <div className="mt-[28px] grid grid-cols-1 gap-[24px] lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:max-2xl:gap-[18px] lg:max-2xl:p-[18px]">
           <div className="flex flex-col gap-[24px] lg:max-2xl:gap-[18px] lg:max-2xl:p-[18px]">
             <div className={cn(CARD_CLASS, 'border-[rgba(135,157,255,0.65)]')}>
               <h2 className={SECTION_TITLE_CLASS}>프로필</h2>
@@ -181,10 +154,7 @@ export default function UserDetailPage() {
                   value={data.mainType ? (MAIN_TYPE_LABELS[data.mainType] ?? data.mainType) : '-'}
                 />
                 <InfoCell label="가입일" value={formatDateTime(data.createdAt)} />
-                <InfoCell
-                  label="계정 상태"
-                  value={STATUS_LABELS[data.status] ?? data.status}
-                />
+                <InfoCell label="계정 상태" value={STATUS_LABELS[data.status] ?? data.status} />
                 {data.scheduledWithdrawalAt && (
                   <InfoCell
                     label="탈퇴 예정일"
@@ -196,74 +166,52 @@ export default function UserDetailPage() {
 
             <div className={CARD_CLASS}>
               <h2 className={SECTION_TITLE_CLASS}>최근 결제 요약</h2>
-              {hasPaymentSummary && paymentSummary ? (
+              {paymentSummary && 'totalCount' in paymentSummary ? (
                 <>
-                  <div className="mt-[16px] grid grid-cols-1 gap-[16px] sm:grid-cols-2">
-                    {paymentSummary.orderName && (
-                      <SummaryItem
-                        icon={
-                          <AdminCreditScoreIcon
-                            aria-hidden="true"
-                            className="size-[24px] shrink-0"
-                          />
-                        }
-                        label={paymentSummary.orderName}
-                      />
-                    )}
-                    {typeof paymentSummary.amount === 'number' && (
-                      <SummaryItem
-                        icon={
-                          <AdminAttachMoneyIcon
-                            aria-hidden="true"
-                            className="size-[24px] shrink-0"
-                          />
-                        }
-                        label={`${paymentSummary.amount.toLocaleString('ko-KR')}원`}
-                      />
-                    )}
+                  <div className="mt-[16px] grid gap-[16px] sm:grid-cols-2">
+                    <SummaryItem
+                      icon={<AdminCreditScoreIcon aria-hidden="true" className="size-[24px]" />}
+                      label="총 결제"
+                      value={`${paymentSummary.totalCount.toLocaleString('ko-KR')}건`}
+                    />
+                    <SummaryItem
+                      icon={<AdminAttachMoneyIcon aria-hidden="true" className="size-[24px]" />}
+                      label="총액"
+                      value={`${paymentSummary.totalAmount.toLocaleString('ko-KR')}원`}
+                    />
                   </div>
-                  <div className="mt-[16px] flex flex-col">
-                    {paymentSummary.status && (
-                      <InfoCell
-                        label="결제 상태"
-                        value={PAYMENT_STATUS_LABELS[paymentSummary.status] ?? paymentSummary.status}
-                      />
-                    )}
-                    {paymentSummary.paidAt && (
-                      <InfoCell label="결제일" value={formatDateTime(paymentSummary.paidAt)} />
-                    )}
-                    {paymentSummary.paymentId != null && (
-                      <InfoCell label="결제 ID" value={paymentSummary.paymentId.toString()} />
-                    )}
-                  </div>
+                  <ul className="Body1 mt-[16px]">
+                    {paymentSummary.recentPayments.map((payment) => (
+                      <li key={payment.paymentId} className="border-b py-[10px]">
+                        <Link to={`/admin/payments/${payment.paymentId}`} className="underline">
+                          {payment.orderName} · {payment.amount.toLocaleString('ko-KR')}원 ·{' '}
+                          {formatDateTime(payment.createdAt)}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
                 </>
+              ) : paymentSummary?.paymentId != null ? (
+                <Link
+                  className="Body1 underline"
+                  to={`/admin/payments/${paymentSummary.paymentId}`}
+                >
+                  {paymentSummary.orderName} · {paymentSummary.amount.toLocaleString('ko-KR')}원 ·{' '}
+                  {formatDateTime(paymentSummary.paidAt)}
+                </Link>
               ) : (
-                <p className="Body1 mt-[16px] py-[28px] text-center text-[var(--ui-500)]">
-                  결제 이력이 없습니다.
-                </p>
+                <p>결제 요약을 확인할 수 없습니다.</p>
               )}
             </div>
-
-            <div className={CARD_CLASS}>
+              <div className={CARD_CLASS}>
               <h2 className={SECTION_TITLE_CLASS}>신고/제재 이력</h2>
-              <div className="mt-[16px] grid grid-cols-1 gap-[16px] sm:grid-cols-2">
-                <SummaryItem
-                  icon={<AdminDemographyIcon aria-hidden="true" className="size-[24px] shrink-0" />}
-                  label="신고"
-                  value="-"
-                />
-                <SummaryItem
-                  icon={
-                    <AdminVerifiedUserIcon aria-hidden="true" className="size-[24px] shrink-0" />
-                  }
-                  label="제재 이력"
-                  value="-"
-                />
-              </div>
+              <Link className="Body1 underline" to="/admin/reports">
+                신고 목록으로
+              </Link>
             </div>
           </div>
-
-          <div className="flex flex-col gap-[24px] lg:max-2xl:gap-[18px] lg:max-2xl:p-[18px] self-start">
+     
+          <div className="flex flex-col gap-[24px] self-start lg:max-2xl:gap-[18px] lg:max-2xl:p-[18px]">
             <div className={cn(CARD_CLASS, 'flex h-fit flex-col')}>
               <h2 className={SECTION_TITLE_CLASS}>계정 상태 변경</h2>
 
@@ -329,10 +277,10 @@ export default function UserDetailPage() {
           </div>
         </div>
       )}
-      {selectedAction && decodedNickname && (
+      {selectedAction && nickname && (
         <MemberStatusModal
           action={selectedAction}
-          nickname={decodedNickname}
+          nickname={nickname}
           onClose={() => setSelectedAction(null)}
         />
       )}

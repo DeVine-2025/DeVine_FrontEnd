@@ -1,23 +1,23 @@
 import ArrowLeftAdminIcon from '@assets/icons/arrow-left-admin.svg?react';
 import CalendarClockIcon from '@assets/icons/calendar-clock.svg?react';
 import ChevronDownIcon from '@assets/icons/chevron-down.svg?react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { cn } from '@libs/cn';
+import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
 import { ko } from 'date-fns/locale';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { DayPicker } from 'react-day-picker';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { cn } from '@libs/cn';
 import '@styles/date-picker-theme.css';
 import {
-  createAdminCoupon,
   type CreateAdminCouponRequest,
+  createAdminCoupon,
   getAdminCoupon,
   type UpdateAdminCouponRequest,
   updateAdminCoupon,
 } from '../../apis/coupon';
-import { CouponIssueModal } from '../../components/coupon-issue-modal';
 import { AdminPageTitle } from '../../components/common/admin-page-title';
+import { CouponIssueModal } from '../../components/coupon-issue-modal';
 
 const DISCOUNT_METHODS = ['정률', '정액'] as const;
 const DISCOUNT_TYPE_BY_METHOD = {
@@ -86,17 +86,13 @@ function DateField({
         >
           <CalendarClockIcon
             aria-hidden="true"
-            className="pointer-events-none absolute top-1/2 left-[16px] size-[24px] -translate-y-1/2"
+            className="-translate-y-1/2 pointer-events-none absolute top-1/2 left-[16px] size-[24px]"
           />
           {formatDate(value)}
         </button>
 
         {isOpen && (
-          <div
-            aria-label={label}
-            className="absolute top-full left-0 z-50 mt-[8px]"
-            role="dialog"
-          >
+          <div aria-label={label} className="absolute top-full left-0 z-50 mt-[8px]" role="dialog">
             <DayPicker
               captionLayout="dropdown"
               endMonth={new Date(2100, 11)}
@@ -119,8 +115,22 @@ function DateField({
 
 export default function CouponCreatePage() {
   const { couponId } = useParams();
-  const isEdit = Boolean(couponId);
-  const parsedCouponId = Number(couponId);
+  const id = couponId === undefined ? undefined : Number(couponId);
+  if (id !== undefined && (!Number.isSafeInteger(id) || id <= 0)) {
+    return (
+      <section>
+        <AdminPageTitle title="쿠폰 수정" />
+        <p>올바르지 않은 쿠폰 ID입니다.</p>
+        <Link to="/admin/coupons">쿠폰 목록으로</Link>
+      </section>
+    );
+  }
+  return <CouponForm key={couponId ?? 'new'} couponId={id} />;
+}
+
+function CouponForm({ couponId }: { couponId?: number }) {
+  const isEdit = couponId !== undefined;
+  const initialized = useRef(false);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
@@ -141,14 +151,14 @@ export default function CouponCreatePage() {
   const [isIssueModalOpen, setIsIssueModalOpen] = useState(false);
 
   const couponDetailQuery = useQuery({
-    queryKey: ['admin', 'coupons', 'detail', parsedCouponId],
-    queryFn: () => getAdminCoupon(parsedCouponId),
-    enabled: isEdit && Number.isInteger(parsedCouponId) && parsedCouponId > 0,
+    queryKey: ['admin', 'coupons', 'detail', couponId],
+    queryFn: couponId === undefined ? skipToken : () => getAdminCoupon(couponId),
   });
 
   useEffect(() => {
     const coupon = couponDetailQuery.data;
-    if (!coupon) return;
+    if (!coupon || initialized.current) return;
+    initialized.current = true;
 
     setName(coupon.name);
     setProductId(coupon.applicableTicketProductId?.toString() ?? '');
@@ -207,11 +217,15 @@ export default function CouponCreatePage() {
       setFormError('쿠폰명을 입력해주세요.');
       return;
     }
-    if (!isEdit && (!Number.isInteger(parsedProductId) || parsedProductId <= 0)) {
+    if (
+      !isEdit &&
+      productId.trim() &&
+      (!Number.isSafeInteger(parsedProductId) || parsedProductId <= 0)
+    ) {
       setFormError('적용 대상 상품 ID를 올바르게 입력해주세요.');
       return;
     }
-    if (!isEdit && (!Number.isFinite(parsedDiscountValue) || parsedDiscountValue <= 0)) {
+    if (!isEdit && (!Number.isSafeInteger(parsedDiscountValue) || parsedDiscountValue <= 0)) {
       setFormError('할인 값을 올바르게 입력해주세요.');
       return;
     }
@@ -219,35 +233,34 @@ export default function CouponCreatePage() {
       setFormError('정률 할인 값은 100 이하로 입력해주세요.');
       return;
     }
-    if (
-      (!isEdit || quantity.trim() !== '') &&
-      (!Number.isInteger(parsedQuantity) || parsedQuantity <= 0)
-    ) {
+    if (quantity.trim() !== '' && (!Number.isInteger(parsedQuantity) || parsedQuantity <= 0)) {
       setFormError('발급 수량 제한을 올바르게 입력해주세요.');
       return;
     }
-    if (startDate > endDate) {
+    if (formatDate(startDate) > formatDate(endDate)) {
       setFormError('유효기간 종료일은 시작일보다 빠를 수 없습니다.');
       return;
     }
 
-    const validFrom = new Date(startDate);
-    validFrom.setHours(0, 0, 0, 0);
-    const validUntil = new Date(endDate);
-    validUntil.setHours(23, 59, 59, 999);
+    const fromDay = formatDate(startDate);
+    const untilDay = formatDate(endDate);
+    const validFrom = `${fromDay}T00:00:00`;
+    const validUntil = `${untilDay}T23:59:59.999`;
 
     if (isEdit) {
+      const original = couponDetailQuery.data;
+      if (!original) return;
       const body: UpdateAdminCouponRequest = {
         name: name.trim(),
-        validFrom: validFrom.toISOString(),
-        validUntil: validUntil.toISOString(),
+        validFrom: fromDay === original.validFrom.slice(0, 10) ? undefined : validFrom,
+        validUntil: untilDay === original.validUntil.slice(0, 10) ? undefined : validUntil,
         totalIssueLimit: quantity.trim() ? parsedQuantity : null,
         clearTotalIssueLimit: quantity.trim() === '',
         isActive,
         description: description.trim(),
       };
 
-      updateCouponMutation.mutate({ couponId: parsedCouponId, body });
+      updateCouponMutation.mutate({ couponId, body });
       return;
     }
 
@@ -255,10 +268,10 @@ export default function CouponCreatePage() {
       name: name.trim(),
       discountType: DISCOUNT_TYPE_BY_METHOD[discountMethod],
       discountValue: parsedDiscountValue,
-      applicableTicketProductId: parsedProductId,
-      validFrom: validFrom.toISOString(),
-      validUntil: validUntil.toISOString(),
-      totalIssueLimit: parsedQuantity,
+      applicableTicketProductId: productId.trim() ? parsedProductId : null,
+      validFrom,
+      validUntil,
+      totalIssueLimit: quantity.trim() ? parsedQuantity : null,
       description: description.trim(),
     };
 
@@ -332,8 +345,7 @@ export default function CouponCreatePage() {
               inputMode="numeric"
               min="1"
               onChange={(event) => setProductId(event.target.value)}
-              placeholder="상품 ID를 입력해주세요"
-              required
+              placeholder="비우면 전체 상품에 적용"
               type="number"
               value={productId}
             />
@@ -360,7 +372,7 @@ export default function CouponCreatePage() {
               </select>
               <ChevronDownIcon
                 aria-hidden="true"
-                className="pointer-events-none absolute top-1/2 right-[16px] h-[8px] w-[14px] -translate-y-1/2 [&_path]:stroke-[var(--ui-400)]"
+                className="-translate-y-1/2 pointer-events-none absolute top-1/2 right-[16px] h-[8px] w-[14px] [&_path]:stroke-[var(--ui-400)]"
               />
             </span>
           </label>
@@ -389,8 +401,7 @@ export default function CouponCreatePage() {
               inputMode="numeric"
               min="1"
               onChange={(event) => setQuantity(event.target.value)}
-              placeholder={isEdit ? '비우면 발급 제한 없음' : '수량을 입력해주세요'}
-              required={!isEdit}
+              placeholder="비우면 발급 제한 없음"
               type="number"
               value={quantity}
             />
@@ -410,7 +421,7 @@ export default function CouponCreatePage() {
                 </select>
                 <ChevronDownIcon
                   aria-hidden="true"
-                  className="pointer-events-none absolute top-1/2 right-[16px] h-[8px] w-[14px] -translate-y-1/2 [&_path]:stroke-[var(--ui-400)]"
+                  className="-translate-y-1/2 pointer-events-none absolute top-1/2 right-[16px] h-[8px] w-[14px] [&_path]:stroke-[var(--ui-400)]"
                 />
               </span>
             </label>
@@ -452,9 +463,9 @@ export default function CouponCreatePage() {
         </button>
       </form>
 
-      {isIssueModalOpen && couponDetailQuery.data && (
+      {isIssueModalOpen && isEdit && couponDetailQuery.data && (
         <CouponIssueModal
-          couponId={parsedCouponId}
+          couponId={couponId}
           couponName={couponDetailQuery.data.name}
           onClose={() => setIsIssueModalOpen(false)}
         />

@@ -41,3 +41,44 @@ export async function getAdminComplaints(params: GetAdminComplaintsParams) {
 
   return data.result;
 }
+
+export type ComplaintAction = 'WARNING' | 'DELETE' | 'SUSPEND' | 'DISMISS' | 'WITHDRAWN';
+
+export type AdminComplaintDetail = Pick<
+  AdminComplaintListItem,
+  | 'complaintId'
+  | 'targetType'
+  | 'complainantNickname'
+  | 'respondentNickname'
+  | 'createdAt'
+  | 'status'
+> & {
+  reasonCode: string;
+  detail: string | null;
+  content: string | null;
+  respondentWithdrawn: boolean;
+  respondentComplaintCount: number;
+  respondentHistory: (AdminComplaintListItem & { action: ComplaintAction | null })[];
+  action: ComplaintAction | null;
+  resolutionReason: string | null;
+  notifySummary: string | null;
+  resolvedAt: string | null;
+};
+
+export type UpdateComplaintStatusRequest =
+  | { status: 'PENDING' | 'IN_REVIEW'; reason?: string }
+  | { status: 'COMPLETED'; action: ComplaintAction; reason: string; notifySummary: string };
+
+export async function getAdminComplaint(complaintId: number) {
+  const { data } = await axiosInstance.get<ApiResponse<AdminComplaintDetail>>(
+    `/admin/v1/complaints/${complaintId}`,
+  );
+  return data.result;
+}
+
+export async function updateAdminComplaintStatus(
+  complaintId: number,
+  body: UpdateComplaintStatusRequest,
+) {
+  await axiosInstance.patch(`/admin/v1/complaints/${complaintId}/status`, body);
+}

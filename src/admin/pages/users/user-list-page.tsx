@@ -1,8 +1,8 @@
+import Pagination from '@components/common/Pagination';
 import { useQuery } from '@tanstack/react-query';
 import dayjs from 'dayjs';
-import { type FormEvent, useState } from 'react';
-import Pagination from '@components/common/Pagination';
-import { getAdminMembers, type AdminMemberListItem } from '../../apis/member';
+import { type FormEvent, useId, useState } from 'react';
+import { type AdminMemberListItem, getAdminMembers } from '../../apis/member';
 import { AdminListLayout } from '../../components/common/admin-list-layout';
 import { AdminStatusBadge } from '../../components/common/admin-status-badge';
 import { AdminTable, type AdminTableColumn } from '../../components/common/admin-table';
@@ -78,6 +78,7 @@ const USER_COLUMNS: AdminTableColumn<UserListRow>[] = [
 ];
 
 export default function UserListPage() {
+  const searchId = useId();
   const [page, setPage] = useState(1);
   const [searchInput, setSearchInput] = useState('');
   const [keyword, setKeyword] = useState('');
@@ -105,29 +106,30 @@ export default function UserListPage() {
   return (
     <AdminListLayout
       filters={
-        <form className="flex w-full gap-[8px]" onSubmit={handleSearch} role="search">
-          <label className="sr-only" htmlFor="admin-user-search">
-            유저 검색
-          </label>
-          <input
-            className="Body1 h-[48px] min-w-0 flex-1 rounded-[8px] border border-[var(--ui-200)] bg-[var(--ui-bg)] px-[16px] font-medium text-[var(--ui-1000)] outline-none placeholder:text-[var(--ui-400)] focus:border-[#6654F5]"
-            id="admin-user-search"
-            onChange={(event) => setSearchInput(event.target.value)}
-            placeholder="이름, 닉네임, 이메일 검색"
-            type="search"
-            value={searchInput}
-          />
-          <button
-            className="Body1 h-[48px] shrink-0 cursor-pointer rounded-[8px] bg-[#6654F5] px-[20px] font-medium text-white transition-colors hover:bg-[#5544DB]"
-            type="submit"
-          >
-            검색
-          </button>
-        </form>
+        <search className="w-full">
+          <form className="flex w-full gap-[8px]" onSubmit={handleSearch}>
+            <label className="sr-only" htmlFor={searchId}>
+              유저 검색
+            </label>
+            <input
+              className="Body1 h-[48px] min-w-0 flex-1 rounded-[8px] border border-[var(--ui-200)] bg-[var(--ui-bg)] px-[16px] font-medium text-[var(--ui-1000)] outline-none placeholder:text-[var(--ui-400)] focus:border-[#6654F5]"
+              id={searchId}
+              maxLength={100}
+              onChange={(event) => setSearchInput(event.target.value)}
+              placeholder="이름, 닉네임, 이메일 검색"
+              type="search"
+              value={searchInput}
+            />
+            <button
+              className="Body1 h-[48px] shrink-0 cursor-pointer rounded-[8px] bg-[#6654F5] px-[20px] font-medium text-white transition-colors hover:bg-[#5544DB]"
+              type="submit"
+            >
+              검색
+            </button>
+          </form>
+        </search>
       }
-      footer={
-        <Pagination page={page} totalPages={totalPages} onChange={setPage} maxButtons={5} />
-      }
+      footer={<Pagination page={page} totalPages={totalPages} onChange={setPage} maxButtons={5} />}
       title="유저 검색 / 목록"
     >
       <AdminTable

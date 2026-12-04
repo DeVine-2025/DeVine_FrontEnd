@@ -6,6 +6,8 @@ import NoticeDetailPage from '../pages/contents/notice-detail-page';
 import CouponCreatePage from '../pages/coupons/coupon-create-page';
 import CouponListPage from '../pages/coupons/coupon-list-page';
 import AdminDashboardPage from '../pages/dashboard/admin-dashboard-page';
+import NoticeCreatePage from '../pages/notices/notice-create-page';
+import NoticeListPage from '../pages/notices/notice-list-page';
 import PaymentDetailPage from '../pages/payments/payment-detail-page';
 import PaymentListPage from '../pages/payments/payment-list-page';
 import ReportDetailPage from '../pages/reports/report-detail-page';
@@ -39,6 +41,9 @@ export const adminRoutes: RouteObject[] = [
           { path: 'users/:nickname', element: <UserDetailPage /> },
           { path: 'payments', element: <PaymentListPage /> },
           { path: 'payments/:paymentId', element: <PaymentDetailPage /> },
+          { path: 'notices', element: <NoticeListPage /> },
+          { path: 'notices/new', element: <NoticeCreatePage /> },
+          { path: 'notices/:noticeId', element: <NoticeDetailPage /> },
           { path: 'contents', element: <ContentListPage /> },
           { path: 'contents/notices/:noticeId', element: <NoticeDetailPage /> },
           { path: 'settings', element: <SystemSettingPage /> },
