@@ -21,10 +21,9 @@ export default function ExploreTabs({ mode = 'search' }: { mode?: 'search' | 're
       gsap.set(indicator, { x: active.offsetLeft, width: active.offsetWidth });
     };
     positionIndicator();
-    if (pendingIndicator?.target === pathname) {
-      transitionRef.current = pendingIndicator;
-      pendingIndicator = null;
-    }
+    if (pendingIndicator?.target === pathname) transitionRef.current = pendingIndicator;
+    pendingIndicator = null;
+    if (transitionRef.current?.target !== pathname) transitionRef.current = null;
     const previous = transitionRef.current;
     let cardsObserver: MutationObserver | undefined;
     let observerTimeout: number | undefined;
@@ -34,9 +33,8 @@ export default function ExploreTabs({ mode = 'search' }: { mode?: 'search' | 're
         { left: previous.left, right: previous.left + previous.width },
         { left: active.offsetLeft, right: active.offsetLeft + active.offsetWidth },
       );
-      active.animate([{ opacity: .7 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });
       const page = nav.closest('.project-explore');
-      const content = [page?.querySelector<HTMLElement>('.explore-sidebar'), ...Array.from(nav.parentElement?.children ?? []).filter(element => element !== nav && !element.matches('.explore-projects, .developer-explore-list'))];
+      const content = Array.from(page?.querySelectorAll<HTMLElement>('.explore-toolbar, .explore-selected-filters') ?? []);
       content.forEach(element => element?.animate(
         [{ opacity: .82, transform: 'translateY(4px)' }, { opacity: 1, transform: 'translateY(0)' }],
         { duration: 220, easing: 'cubic-bezier(.22, 1, .36, 1)' },
@@ -94,6 +92,6 @@ export default function ExploreTabs({ mode = 'search' }: { mode?: 'search' | 're
   return <nav ref={navRef} className="explore-tabs" aria-label={mode === 'recommend' ? '추천 대상' : '탐색 대상'}>
     <NavLink to={projectPath} onClick={event => rememberPosition(event, projectPath)} className={({ isActive }) => isActive ? 'is-active' : undefined}>프로젝트</NavLink>
     <NavLink to={developerPath} onClick={event => rememberPosition(event, developerPath)} className={({ isActive }) => isActive ? 'is-active' : undefined}>개발자</NavLink>
-    <span ref={indicatorRef} className="explore-tabs-indicator" aria-hidden="true" />
+    <span ref={indicatorRef} className="explore-tabs-indicator h-[2px] rounded-[2px]" aria-hidden="true" />
   </nav>;
 }

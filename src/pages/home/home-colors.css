@@ -160,10 +160,10 @@
 }
 
 /* Each slide has its own artwork behind the live, left-aligned copy. */
-.home-editorial[data-editorial='editorial'] { --editorial-image: url('./assets/discovery-illustration.png'); }
-.home-editorial[data-editorial='people'] { --editorial-image: url('./assets/team-illustration.png'); }
-.home-editorial[data-editorial='project'] { --editorial-image: url('./assets/start-illustration.png'); }
-.home-banner-eyebrow { color: #aaa3d5; font-size: 11px; font-weight: 700; letter-spacing: .12em; margin-bottom: 14px; }
+.home-editorial[data-editorial='editorial'] { --editorial-image: url('./assets/discovery-illustration.webp'); }
+.home-editorial[data-editorial='people'] { --editorial-image: url('./assets/team-illustration.webp'); }
+.home-editorial[data-editorial='project'] { --editorial-image: url('./assets/start-illustration.webp'); }
+.home-banner-eyebrow { color: #aaa3d5; letter-spacing: .12em; }
 :root .devine-home .home-editorial[data-editorial],
 :root[data-home-colors='charcoal'] .devine-home .home-editorial[data-editorial] {
   background-image: linear-gradient(90deg, #151720f7 0%, #171923db 35%, #17192333 72%), var(--editorial-image);

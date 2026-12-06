@@ -1,8 +1,9 @@
 import { sampleTeamProjects, getSampleTeamDevelopers } from './recommendation-team-samples';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '@clerk/clerk-react';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { useMyRecruitingProjects } from '@hooks/useMyRecruitingProjects';
+import { useSearchPaginationReady } from '@hooks/useSearchPaginationReady';
 import { useBookmarks, useChangeBookmark } from '@hooks/useBookmarks';
 import { getRecommendMembers } from '@apis/members';
 import { normalizeTechstackName } from '@apis/techstacks';
@@ -35,11 +36,13 @@ export default function RecommendationDevelopers() {
   const [selected, setSelected] = useState('');
   const [view, setView] = useState<'list' | 'grid'>('grid');
   const [search, setSearch] = useState('');
+  const hasSearchTerm = Boolean(search.trim());
+  const searchPaginationReady = useSearchPaginationReady(search);
   const [filters, setFilters] = useState(emptyFilters);
   const [stackPickerOpen, setStackPickerOpen] = useState(false);
   const selectedStacks = new Set(filters.stack.map(stackKey));
   const filtersActive = Boolean(filters.method || filters.schedule || filters.position || filters.category || selectedStacks.size);
-  const hasSearchConditions = filtersActive || Boolean(search.trim());
+  const hasSearchConditions = filtersActive || hasSearchTerm;
   const resetFilters = () => setFilters(emptyFilters);
   const options = useMockData ? sampleTeamProjects : projects.data ?? [];
   const [sampleBookmarks, setSampleBookmarks] = useState<string[]>([]);
@@ -57,20 +60,26 @@ export default function RecommendationDevelopers() {
     queryFn: async ({ pageParam, signal }) => { const token = await getToken(); if (!token || !project || project.projectId <= 0) throw new Error('추천 기준을 확인해 주세요.'); return getRecommendMembers(token, { projectId: project.projectId, page: pageParam, size: 9, categories: category ? [category] : undefined, positions: position ? [position] : undefined, techstackNames }, signal); },
     getNextPageParam: page => page.last || page.page >= page.totalPages ? undefined : page.page + 1,
   });
-  const realList = [...new Map(developers.data?.pages.flatMap(page => page.list).map(item => [item.nickname, item])).values()];
+  const realList = useMemo(() => [...new Map(developers.data?.pages.flatMap(page => page.list).map(item => [item.nickname, item])).values()], [developers.data]);
   const { isFetchingNextPage, isFetchNextPageError, fetchNextPage } = developers;
   const hasNextPage = !isSample && developers.hasNextPage;
   useEffect(() => {
-    if (search.trim() && hasNextPage && !developers.isFetching && !isFetchNextPageError) void fetchNextPage();
-  }, [search, hasNextPage, developers.isFetching, isFetchNextPageError, fetchNextPage]);
+    if (searchPaginationReady && hasNextPage && !developers.isFetching && !isFetchNextPageError) void fetchNextPage({ cancelRefetch: false });
+  }, [searchPaginationReady, hasNextPage, developers.isFetching, isFetchNextPageError, fetchNextPage]);
   useEffect(() => {
     const target = loader.current;
-    if (!target || !hasNextPage || isFetchingNextPage || isFetchNextPageError) return;
+    if (!target || hasSearchTerm || !hasNextPage || isFetchingNextPage || isFetchNextPageError || typeof IntersectionObserver === 'undefined') return;
     const observer = new IntersectionObserver(entries => { if (entries.some(entry => entry.isIntersecting)) void fetchNextPage(); }, { rootMargin: '200px' });
     observer.observe(target);
     return () => observer.disconnect();
-  }, [hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage]);
-  const candidates = isSample ? getSampleTeamDevelopers(project.projectId) : realList;
+  }, [hasSearchTerm, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage]);
+  const sampleProjectId = isSample ? project.projectId : undefined;
+  const searchableCandidates = useMemo(() => (sampleProjectId == null ? realList : getSampleTeamDevelopers(sampleProjectId))
+    .map(developer => ({
+      developer,
+      fields: [developer.nickname, developer.introduction ?? '', ...developer.techStack.map(stack => stack.name)]
+        .map(value => value.toLowerCase()),
+    })), [realList, sampleProjectId]);
   const filterGroups = [
     {
       key: 'schedule', label: '가능 시간대', Icon: Clock3,
@@ -99,9 +108,9 @@ export default function RecommendationDevelopers() {
       ],
     },
   ] as const;
-  const filtered = candidates.filter(developer => {
-    const matchesSearch = [developer.nickname, developer.introduction ?? '', ...developer.techStack.map(stack => stack.name)]
-      .some(value => value.toLowerCase().includes(search.trim().toLowerCase()));
+  const searchTerm = search.trim().toLowerCase();
+  const filtered = searchableCandidates.filter(({ developer, fields }) => {
+    const matchesSearch = !searchTerm || fields.some(value => value.includes(searchTerm));
     if (!isSample || !matchesSearch) return matchesSearch;
     const { method, schedule } = getCollaborationPreview(developer.nickname);
     const role = developer.role.toLowerCase().replace(/[\s_-]/g, '');
@@ -112,12 +121,12 @@ export default function RecommendationDevelopers() {
       && (!filters.position || position === filters.position)
       && (!selectedStacks.size || developer.techStack.some(stack => selectedStacks.has(stackKey(stack.name))))
       && (!filters.category || developer.domains?.some(domain => domain.label === filters.category));
-  });
+  }).map(({ developer }) => developer);
   return <>
     {!isSample && !isLoaded ? <RecommendationSkeleton /> : !isSample && !isSignedIn ? <RecommendationState title="함께할 팀원을 추천받아 보세요" description="로그인하고 내 프로젝트에 맞는 개발자를 만나보세요." to="/login" action="로그인하고 추천 받기" /> : !isSample && projects.isPending ? <RecommendationSkeleton /> : !isSample && projects.isError ? <RecommendationState title="내 프로젝트를 불러오지 못했어요" description="잠시 후 다시 시도해 주세요." retry={() => void projects.refetch()} /> : !project ? <RecommendationState title="어떤 프로젝트를 함께 만들까요?" description="프로젝트를 등록하면 필요한 기술과 포지션에 맞는 개발자를 추천해 드려요." to="/project/create" action="프로젝트 등록하기" /> : <>
       <div className="recommend-workspace">
         <aside className="recommend-project-rail" aria-label="추천 기준 프로젝트">
-          <div className="recommend-rail-heading"><h2>내 프로젝트</h2><p>팀원을 찾을 프로젝트를 선택하세요.</p></div>
+          <div className="recommend-rail-heading border-b border-[var(--surface-badge)] px-[8px] pt-[8px] pb-[12px]"><h2>내 프로젝트</h2><p>팀원을 찾을 프로젝트를 선택하세요.</p></div>
           <nav aria-label="내 프로젝트 선택" className="my-[8px] grid max-h-[420px] gap-[4px] overflow-y-auto p-[4px] [@media(max-width:760px)]:max-h-[192px]">
             {options.map(item => <button type="button" key={item.projectId} aria-pressed={item.projectId === project.projectId} onClick={() => { if (item.projectId !== project.projectId) { setSelected(String(item.projectId)); resetFilters(); } }} className="recommend-project-option">
               <Folder size={18} strokeWidth={1.6} aria-hidden="true" />
@@ -125,11 +134,11 @@ export default function RecommendationDevelopers() {
               {item.projectId === project.projectId && <Check size={16} aria-hidden="true" />}
             </button>)}
           </nav>
-          <p className="recommend-rail-note">프로젝트를 바꾸면 추천 개발자도 함께 바뀝니다.</p>
+          <p className="recommend-rail-note border-t border-[var(--surface-badge)] px-[8px] pt-[12px] pb-[8px]">프로젝트를 바꾸면 추천 개발자도 함께 바뀝니다.</p>
         </aside>
         <div className="recommend-candidates explore-main">
           <div className="recommend-result-controls">
-            <label className="explore-search"><SearchIcon aria-hidden="true" /><input value={search} onChange={event => setSearch(event.target.value)} placeholder="이름, 소개, 기술 스택 검색" aria-label="추천 개발자 검색" /></label>
+            <label className="explore-search flex items-center gap-[12px]"><SearchIcon aria-hidden="true" /><input value={search} onChange={event => setSearch(event.target.value)} placeholder="이름, 소개, 기술 스택 검색" aria-label="추천 개발자 검색" /></label>
             <ViewToggle value={view} onChange={setView} />
           </div>
           <div className="recommend-position-bar" role="group" aria-label="추천 개발자 필터">
@@ -165,8 +174,8 @@ export default function RecommendationDevelopers() {
             ))}
             {filtersActive && <button className="recommend-filter-reset" type="button" onClick={resetFilters}>필터 초기화</button>}
           </div>
-      {(!isSample && developers.isPending || (!filtered.length && !!hasNextPage && !isFetchNextPageError)) ? <RecommendationSkeleton /> : !isSample && developers.isError && !developers.data ? <RecommendationState title="추천 개발자를 불러오지 못했어요" description="연결 상태를 확인한 후 다시 시도해 주세요." retry={() => void developers.refetch()} /> : !filtered.length ? <section className="recommend-developer-empty" aria-labelledby="recommend-empty-title">
-        <div className="recommend-empty-icon"><SearchX size={22} aria-hidden="true" /></div>
+      {(!isSample && developers.isPending || (!filtered.length && !!hasNextPage && !isFetchNextPageError)) ? <RecommendationSkeleton /> : !isSample && developers.isError && !developers.data ? <RecommendationState title="추천 개발자를 불러오지 못했어요" description="연결 상태를 확인한 후 다시 시도해 주세요." retry={() => void developers.refetch()} /> : !filtered.length ? <section className="recommend-developer-empty flex items-start gap-[16px] rounded-[12px]" aria-labelledby="recommend-empty-title">
+        <div className="recommend-empty-icon grid w-[44px] h-[44px] rounded-[10px]"><SearchX size={22} aria-hidden="true" /></div>
         <div className="recommend-empty-copy">
           <h2 id="recommend-empty-title">{hasSearchConditions ? '조건에 맞는 개발자가 없어요' : '아직 추천 개발자가 없어요'}</h2>
           <p>{hasSearchConditions ? '검색어나 필터를 조정해 다시 찾아보세요.' : '다른 프로젝트를 선택하거나 탐색에서 개발자를 찾아보세요.'}</p>
@@ -175,9 +184,9 @@ export default function RecommendationDevelopers() {
             <Link to="/search/developers">개발자 탐색하기 <ArrowRight size={14} aria-hidden="true" /></Link>
           </div>
         </div>
-      </section> : <div className={`developer-explore-list developer-explore-${view}`}>{filtered.map(developer => {
+      </section> : <div className={`developer-explore-list developer-explore-${view}`}>{filtered.map((developer, index) => {
         const bookmark = bookmarks.find(item => item.targetType === 'DEVELOPER' && (item.targetNickname === developer.nickname || (developer.memberId != null && item.targetId === developer.memberId)));
-        return <DeveloperCard key={developer.nickname} developer={{ member: { nickname: developer.nickname, address: null, disclosure: true, mainType: 'DEVELOPER', imageUrl: developer.profileImageUrl || null, body: developer.introduction || null, used: '', createdAt: '' }, domains: (developer.domains ?? []).map(domain => domain.label), techstacks: developer.techStack.map((stack, index) => ({ techstackId: index, name: stack.name, genre: 'skill', source: 'MANUAL' })) }} roleLabel={developer.role} variant={view} onOpen={isSample ? () => navigate(`/developer-detail/${encodeURIComponent(developer.nickname)}?preview=sample`) : undefined} bookmarked={isSample ? sampleBookmarks.includes(developer.id) : !!bookmark} pending={false} onBookmarkChange={async next => { if (isSample) { setSampleBookmarks(current => next ? [...current, developer.id] : current.filter(id => id !== developer.id)); return; } const token = await getToken(); if (!token) throw new Error('로그인이 필요합니다.'); await saveBookmark({ targetType: 'DEVELOPER', targetNickname: developer.nickname }, next, bookmark?.bookmarkId, token); }} />;
+        return <DeveloperCard key={developer.nickname} lazyImage={index >= 6} developer={{ member: { nickname: developer.nickname, address: null, disclosure: true, mainType: 'DEVELOPER', imageUrl: developer.profileImageUrl || null, body: developer.introduction || null, used: '', createdAt: '' }, domains: (developer.domains ?? []).map(domain => domain.label), techstacks: developer.techStack.map((stack, index) => ({ techstackId: index, name: stack.name, genre: 'skill', source: 'MANUAL' })) }} roleLabel={developer.role} variant={view} onOpen={isSample ? () => navigate(`/developer-detail/${encodeURIComponent(developer.nickname)}?preview=sample`) : undefined} bookmarked={isSample ? sampleBookmarks.includes(developer.id) : !!bookmark} pending={false} onBookmarkChange={async next => { if (isSample) { setSampleBookmarks(current => next ? [...current, developer.id] : current.filter(id => id !== developer.id)); return; } const token = await getToken(); if (!token) throw new Error('로그인이 필요합니다.'); await saveBookmark({ targetType: 'DEVELOPER', targetNickname: developer.nickname }, next, bookmark?.bookmarkId, token); }} />;
       })}</div>}
       <div ref={loader} className="rec-load-more" role="status">{isFetchingNextPage ? '추천 개발자를 더 불러오고 있어요…' : isFetchNextPageError ? <button className="rec-menu-trigger" onClick={() => void fetchNextPage()}>추가 추천 다시 불러오기</button> : !hasNextPage && filtered.length > 0 ? '추천 개발자를 모두 살펴봤어요.' : null}</div>
     </div></div></>}

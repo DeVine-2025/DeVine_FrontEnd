@@ -249,7 +249,7 @@ const MyInfoSetting = () => {
               <LogOut size={16} aria-hidden="true" /> {logout.isPending ? '로그아웃 중…' : '로그아웃'}
             </button>
           </div>
-          {logout.isError && <p className="my-info-logout-error" role="alert">로그아웃에 실패했어요. 다시 시도해 주세요.</p>}
+          {logout.isError && <p className="my-info-logout-error text-[13px]" role="alert">로그아웃에 실패했어요. 다시 시도해 주세요.</p>}
         </div>
       </section>
     </section>

@@ -1,52 +1,37 @@
 import { Navigate, type RouteObject } from 'react-router-dom';
-import { AdminApp } from '../app/admin-app';
-import { AdminLayout } from '../layouts/admin-layout';
-import ContentListPage from '../pages/contents/content-list-page';
-import NoticeDetailPage from '../pages/contents/notice-detail-page';
-import CouponCreatePage from '../pages/coupons/coupon-create-page';
-import CouponListPage from '../pages/coupons/coupon-list-page';
-import AdminDashboardPage from '../pages/dashboard/admin-dashboard-page';
-import NoticeCreatePage from '../pages/notices/notice-create-page';
-import NoticeListPage from '../pages/notices/notice-list-page';
-import PaymentDetailPage from '../pages/payments/payment-detail-page';
-import PaymentListPage from '../pages/payments/payment-list-page';
-import ReportDetailPage from '../pages/reports/report-detail-page';
-import ReportListPage from '../pages/reports/report-list-page';
-import SystemSettingPage from '../pages/settings/system-setting-page';
-import UserDetailPage from '../pages/users/user-detail-page';
-import UserListPage from '../pages/users/user-list-page';
-import { AdminRouteGuard } from './admin-route-guard';
 
 export const adminRoutes: RouteObject[] = [
   {
     path: 'admin',
-    element: <AdminApp />,
+    lazy: async () => ({ Component: (await import('../app/admin-app')).AdminApp }),
     children: [
       { path: 'login', element: <Navigate to="/login" replace /> },
       {
-        element: (
-          <AdminRouteGuard>
-            <AdminLayout />
-          </AdminRouteGuard>
-        ),
+        lazy: async () => {
+          const [{ AdminLayout }, { AdminRouteGuard }] = await Promise.all([
+            import('../layouts/admin-layout'),
+            import('./admin-route-guard'),
+          ]);
+          return { Component: () => <AdminRouteGuard><AdminLayout /></AdminRouteGuard> };
+        },
         children: [
           { index: true, element: <Navigate to="dashboard" replace /> },
-          { path: 'dashboard', element: <AdminDashboardPage /> },
-          { path: 'reports', element: <ReportListPage /> },
-          { path: 'reports/:reportId', element: <ReportDetailPage /> },
-          { path: 'coupons', element: <CouponListPage /> },
-          { path: 'coupons/new', element: <CouponCreatePage /> },
-          { path: 'coupons/:couponId/edit', element: <CouponCreatePage /> },
-          { path: 'users', element: <UserListPage /> },
-          { path: 'users/:nickname', element: <UserDetailPage /> },
-          { path: 'payments', element: <PaymentListPage /> },
-          { path: 'payments/:paymentId', element: <PaymentDetailPage /> },
-          { path: 'notices', element: <NoticeListPage /> },
-          { path: 'notices/new', element: <NoticeCreatePage /> },
-          { path: 'notices/:noticeId', element: <NoticeDetailPage /> },
-          { path: 'contents', element: <ContentListPage /> },
-          { path: 'contents/notices/:noticeId', element: <NoticeDetailPage /> },
-          { path: 'settings', element: <SystemSettingPage /> },
+          { path: 'dashboard', lazy: async () => ({ Component: (await import('../pages/dashboard/admin-dashboard-page')).default }) },
+          { path: 'reports', lazy: async () => ({ Component: (await import('../pages/reports/report-list-page')).default }) },
+          { path: 'reports/:reportId', lazy: async () => ({ Component: (await import('../pages/reports/report-detail-page')).default }) },
+          { path: 'coupons', lazy: async () => ({ Component: (await import('../pages/coupons/coupon-list-page')).default }) },
+          { path: 'coupons/new', lazy: async () => ({ Component: (await import('../pages/coupons/coupon-create-page')).default }) },
+          { path: 'coupons/:couponId/edit', lazy: async () => ({ Component: (await import('../pages/coupons/coupon-create-page')).default }) },
+          { path: 'users', lazy: async () => ({ Component: (await import('../pages/users/user-list-page')).default }) },
+          { path: 'users/:nickname', lazy: async () => ({ Component: (await import('../pages/users/user-detail-page')).default }) },
+          { path: 'payments', lazy: async () => ({ Component: (await import('../pages/payments/payment-list-page')).default }) },
+          { path: 'payments/:paymentId', lazy: async () => ({ Component: (await import('../pages/payments/payment-detail-page')).default }) },
+          { path: 'notices', lazy: async () => ({ Component: (await import('../pages/notices/notice-list-page')).default }) },
+          { path: 'notices/new', lazy: async () => ({ Component: (await import('../pages/notices/notice-create-page')).default }) },
+          { path: 'notices/:noticeId', lazy: async () => ({ Component: (await import('../pages/contents/notice-detail-page')).default }) },
+          { path: 'contents', lazy: async () => ({ Component: (await import('../pages/contents/content-list-page')).default }) },
+          { path: 'contents/notices/:noticeId', lazy: async () => ({ Component: (await import('../pages/contents/notice-detail-page')).default }) },
+          { path: 'settings', lazy: async () => ({ Component: (await import('../pages/settings/system-setting-page')).default }) },
         ],
       },
     ],

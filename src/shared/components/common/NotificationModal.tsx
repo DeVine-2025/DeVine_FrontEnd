@@ -118,8 +118,8 @@ export default function NotificationModal({
       <header className="notification-panel-header flex flex-none items-center gap-[9px] border-b border-[var(--project-divider)] px-[15px] py-[13px]">
         <span className="notification-panel-icon"><Bell size={18} aria-hidden="true" /></span>
         <h2 id={titleId}>알림</h2>
-        {unread > 0 && <span className="notification-panel-count" aria-label={`목록의 읽지 않은 알림 ${unread}개`}>{unread}</span>}
-        <button ref={closeRef} type="button" className="notification-panel-close" aria-label="알림 닫기" onClick={closeAndRestoreFocus}>
+        {unread > 0 && <span className="notification-panel-count min-w-[21px] rounded-full px-[6px] py-px text-center text-[11px] font-bold" aria-label={`목록의 읽지 않은 알림 ${unread}개`}>{unread}</span>}
+        <button ref={closeRef} type="button" className="notification-panel-close ml-auto text-[var(--text-secondary)]" aria-label="알림 닫기" onClick={closeAndRestoreFocus}>
           <X size={18} aria-hidden="true" />
         </button>
       </header>
@@ -132,7 +132,7 @@ export default function NotificationModal({
           items={notificationFilters.map(({ value, label }) => ({
             value,
             label: value === 'unread' && unread > 0
-              ? <>{label}<span className="notification-panel-count">{unread}</span></>
+              ? <>{label}<span className="notification-panel-count min-w-[21px] rounded-full px-[6px] py-px text-center text-[11px] font-bold">{unread}</span></>
               : label,
           }))}
           onChange={(value) => {
@@ -142,18 +142,18 @@ export default function NotificationModal({
         />
       </div>
 
-      <div ref={listRef} className="notification-panel-body" aria-busy={loading}>
+      <div ref={listRef} className="notification-panel-body min-h-[0]" aria-busy={loading}>
         {loading ? (
-          <p className="notification-panel-state" role="status">알림을 불러오는 중이에요.</p>
+          <p className="notification-panel-state m-0 grid justify-items-center gap-[7px] px-[12px] py-[28px] text-center text-[13px] text-[var(--text-secondary)]" role="status">알림을 불러오는 중이에요.</p>
         ) : visibleNotifications.length === 0 ? (
-          <div className="notification-panel-state">
+          <div className="notification-panel-state m-0 grid justify-items-center gap-[7px] px-[12px] py-[28px] text-center text-[13px] text-[var(--text-secondary)]">
             <Bell size={22} aria-hidden="true" />
             <strong>{hasMore ? '현재 목록에 해당하는 알림이 없어요' : filter === 'unread' ? '안 읽은 알림이 없어요' : filter === 'read' ? '읽은 알림이 없어요' : '아직 새 알림이 없어요'}</strong>
             {hasMore ? <span>이전 알림은 더 보기에서 확인할 수 있어요.</span>
               : filter === 'all' && <span>새 소식이 오면 여기에 표시돼요.</span>}
           </div>
         ) : (
-          <ul className="notification-panel-list">
+          <ul className="notification-panel-list m-0 grid list-none gap-[4px] p-0">
             {visibleNotifications.map((notification) => (
               <li key={notification.id}>
                 <button
@@ -166,27 +166,27 @@ export default function NotificationModal({
                     closeAndRestoreFocus();
                   }}
                 >
-                  <span className="notification-panel-dot" aria-hidden="true" />
+                  <span className="notification-panel-dot mt-[6px] size-[6px] rounded-full" aria-hidden="true" />
                   {!notification.isRead && <span className="sr-only">읽지 않음</span>}
-                  <span className="notification-panel-summary">
-                    <span className="notification-panel-title">{notification.title}</span>
-                    <span className="notification-panel-description">{notification.description}</span>
+                  <span className="notification-panel-summary grid gap-[4px]">
+                    <span className="notification-panel-title text-[13px] leading-[1.4] font-semibold [overflow-wrap:anywhere] text-[var(--text-main)]">{notification.title}</span>
+                    <span className="notification-panel-description text-[12px] leading-[1.5] [overflow-wrap:anywhere] text-[var(--text-secondary)]">{notification.description}</span>
                   </span>
-                  <span className="notification-panel-time">{notification.timestamp}</span>
+                  <span className="notification-panel-time text-[11px] whitespace-nowrap text-[var(--text-secondary)]">{notification.timestamp}</span>
                 </button>
               </li>
             ))}
           </ul>
         )}
         {hasMore && onLoadMore && (
-          <button type="button" className="notification-panel-more" disabled={loadingMore} onClick={onLoadMore}>
+          <button type="button" className="notification-panel-more mt-[4px] w-full" disabled={loadingMore} onClick={onLoadMore}>
             {loadingMore ? '불러오는 중…' : '더 보기'}
           </button>
         )}
       </div>
 
       {onMarkAllAsRead && unread > 0 && (
-        <footer className="notification-panel-footer">
+        <footer className="notification-panel-footer flex shrink-0 justify-end border-t border-[var(--project-divider)] px-[12px] py-[9px]">
           <button type="button" onClick={onMarkAllAsRead}>
             <CheckCheck size={16} aria-hidden="true" /> 전체 읽음 처리
           </button>

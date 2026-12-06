@@ -45,7 +45,7 @@ export function RecommendationBasis({ developer = false, title, children }: { de
 }
 
 export function RecommendationState({ title, description, to, action, retry }: { title: string; description: string; to?: string; action?: string; retry?: () => void }) {
-  return <div className="rec-state mt-[24px] flex min-h-[380px] flex-col items-center justify-center rounded-[16px] border border-[var(--surface-badge)] bg-[var(--surface-filter)] p-[40px] text-center"><span className="rec-state-icon"><CircleCheck size={26} strokeWidth={1.4} /></span><h2>{title}</h2><p>{description}</p>{to && <Link className="rec-primary" to={to}>{action}<ArrowRight size={15} /></Link>}{retry && <button className="rec-primary" onClick={retry}>다시 시도</button>}</div>;
+  return <div className="rec-state mt-[24px] flex min-h-[380px] flex-col items-center justify-center rounded-[16px] border border-[var(--surface-badge)] bg-[var(--surface-filter)] p-[40px] text-center"><span className="rec-state-icon"><CircleCheck size={26} strokeWidth={1.4} /></span><h2>{title}</h2><p>{description}</p>{to && <Link className="rec-primary inline-flex gap-[10px] items-center rounded-[8px] mt-[26px] text-[13px] font-semibold" to={to}>{action}<ArrowRight size={15} /></Link>}{retry && <button className="rec-primary inline-flex gap-[10px] items-center rounded-[8px] mt-[26px] text-[13px] font-semibold" onClick={retry}>다시 시도</button>}</div>;
 }
 
 export function RecommendationSkeleton() {

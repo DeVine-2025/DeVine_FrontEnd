@@ -22,11 +22,11 @@ function ActivitySkeleton() {
     <div className="flex items-center justify-between"><span className="my-info-skeleton h-[24px] w-[140px]" /><span className="my-info-skeleton h-[24px] w-[100px]" /></div>
     <div className="mt-[20px] grid grid-cols-1 gap-[12px] sm:grid-cols-3">{[0, 1, 2].map(index => <div key={index} className="flex h-[84px] items-center gap-[14px] rounded-xl border border-white/[0.07] px-[18px]"><span className="my-info-skeleton h-[42px] w-[42px] shrink-0" /><div className="flex flex-1 flex-col gap-[9px]"><span className="my-info-skeleton h-[11px] w-[60%]" /><span className="my-info-skeleton h-[20px] w-[42%]" /></div></div>)}</div>
     <div aria-hidden="true" className="mt-[20px] rounded-xl border border-white/[0.07] bg-white/[0.015] p-[16px] sm:p-[20px]">
-      <div className="my-info-skeleton-months">{Array.from({ length: 12 }, (_, index) => <span key={index} className="my-info-skeleton h-[9px] w-[22px]" />)}</div>
-      <div className="my-info-skeleton-calendar">{Array.from({ length: 371 }, (_, index) => <span key={index} className="my-info-skeleton-calendar-cell" />)}</div>
+      <div className="my-info-skeleton-months grid gap-[4px] mb-[12px]">{Array.from({ length: 12 }, (_, index) => <span key={index} className="my-info-skeleton h-[9px] w-[22px]" />)}</div>
+      <div className="my-info-skeleton-calendar grid gap-[3px]">{Array.from({ length: 371 }, (_, index) => <span key={index} className="my-info-skeleton-calendar-cell" />)}</div>
       <div className="mt-[14px] flex justify-end gap-[4px]">{Array.from({ length: 5 }, (_, index) => <span key={index} className="my-info-skeleton h-[10px] w-[10px]" />)}</div>
       <div className="mt-[20px] border-t border-white/[0.08] pt-[18px]"><div className="flex items-center justify-between"><span className="my-info-skeleton h-[15px] w-[110px]" /><span className="my-info-skeleton h-[28px] w-[96px]" /></div><span className="my-info-skeleton mt-[8px] h-[10px] w-[145px]" />
-        <div className="my-info-skeleton-chart">{[32, 48, 38, 68, 44, 58, 30, 52, 39, 64, 36, 46].map((height, index) => <div key={index} className="my-info-skeleton-chart-column"><span className="my-info-skeleton w-full max-w-[28px] rounded-t-[4px]" style={{ height: `${height}%` }} /><span className="my-info-skeleton h-[9px] w-[20px]" /></div>)}</div>
+        <div className="my-info-skeleton-chart flex items-stretch gap-[8px] h-[190px] mt-[20px]">{[32, 48, 38, 68, 44, 58, 30, 52, 39, 64, 36, 46].map((height, index) => <div key={index} className="my-info-skeleton-chart-column flex min-w-[0] flex-col justify-end items-center gap-[10px]"><span className="my-info-skeleton w-full max-w-[28px] rounded-t-[4px]" style={{ height: `${height}%` }} /><span className="my-info-skeleton h-[9px] w-[20px]" /></div>)}</div>
       </div>
     </div>
   </div>;
@@ -136,8 +136,8 @@ export default function MyInfoProfile({ developer }: { developer?: DeveloperOver
             <div className="my-info-repos">
               {(overview ? repositories.slice(0, 2) : repositories).map(repo => (
                 <article key={repo.gitRepoId} className="my-info-repo">
-                  <span className="my-info-repo-icon"><Folder size={21} aria-hidden="true" /></span>
-                  <div className="my-info-repo-copy">
+                  <span className="my-info-repo-icon grid w-[40px] h-[40px] rounded-[9px]"><Folder size={21} aria-hidden="true" /></span>
+                  <div className="my-info-repo-copy min-w-[0]">
                     <h3>{repo.name}</h3>
                     {repo.description?.trim() && <p>{repo.description}</p>}
                   </div>
@@ -149,9 +149,9 @@ export default function MyInfoProfile({ developer }: { developer?: DeveloperOver
                 </article>
               ))}
             </div>
-          ) : <p className="my-info-muted">{repos.isError ? '저장소를 불러오지 못했어요.' : '표시할 저장소가 없어요.'}</p>}
+          ) : <p className="my-info-muted text-[15px]">{repos.isError ? '저장소를 불러오지 못했어요.' : '표시할 저장소가 없어요.'}</p>}
           {!overview && repos.hasNextPage && (
-            <button className="my-info-control my-info-load" type="button" disabled={repos.isFetchingNextPage} onClick={() => void repos.fetchNextPage()}>
+            <button className="my-info-control my-info-load mt-[12px]" type="button" disabled={repos.isFetchingNextPage} onClick={() => void repos.fetchNextPage()}>
               {repos.isFetchingNextPage ? '불러오는 중…' : '저장소 더 보기'}
             </button>
           )}
@@ -171,7 +171,7 @@ export default function MyInfoProfile({ developer }: { developer?: DeveloperOver
         )}
         {overview && (
           <section className="my-info-panel my-info-activity">
-            {!realData ? <><h2>GitHub 활동</h2><p className="my-info-muted">표시할 GitHub 활동이 없어요.</p></> : contributionQuery.isPending ? <ActivitySkeleton /> : hasActivityData ? (
+            {!realData ? <><h2>GitHub 활동</h2><p className="my-info-muted text-[15px]">표시할 GitHub 활동이 없어요.</p></> : contributionQuery.isPending ? <ActivitySkeleton /> : hasActivityData ? (
               <>
                 <CustomGithubCalendar data={activityRows} year={year} onYearChange={setYear} heading="GitHub 활동"
                   beforeCalendar={<div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label={`${year}년 GitHub 활동 요약`}>
@@ -247,7 +247,7 @@ export default function MyInfoProfile({ developer }: { developer?: DeveloperOver
                   ))}
                 </div>
               </div>
-            ) : <p className="my-info-muted">표시할 리포트가 없어요.</p>}
+            ) : <p className="my-info-muted text-[15px]">표시할 리포트가 없어요.</p>}
           </section>
         )}
       </div>

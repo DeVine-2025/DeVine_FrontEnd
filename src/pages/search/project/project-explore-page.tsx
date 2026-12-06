@@ -1,4 +1,4 @@
-import { mapApiProjectStatus } from '@components/cards/card-types';
+import { mapApiProject, type ExploreProject } from '@mappers/project-card';
 import ViewToggle from '@components/common/ViewToggle';
 import ProjectCard from '@components/cards/ProjectCard';
 import ChevronIcon from '@assets/icons/chevron-down.svg?react';
@@ -7,37 +7,24 @@ import SortMenu from '@components/common/SortMenu';
 import { getTechDisplayName } from '@components/cards/TechStackBadges';
 import ExploreTabs from '../explore-tabs';
 import ExploreSelectedFilters from '../explore-selected-filters';
-import { DOMAIN_OPTIONS, DOMAIN_REVERSE_MAP, type Domain } from '@constants/domain';
-import { buildParams, PERIOD_TO_DURATION, TECHSTACK_KEY_TO_NAME } from '@mappers/projectFilters';
+import { DOMAIN_OPTIONS } from '@constants/domain';
+import { getKeysByPosition } from '@constants/position-tech-stack';
+import { buildParams, normalizeTechstackKey, PERIOD_TO_DURATION, TECHSTACK_KEY_TO_NAME } from '@mappers/projectFilters';
 import { getProjects } from '@apis/projects';
 import { useBookmarks, useChangeBookmark } from '@hooks/useBookmarks';
+import { useSearchPaginationReady } from '@hooks/useSearchPaginationReady';
 import { useAuth } from '@clerk/clerk-react';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { useMockData } from '../../../shared/config/data-mode';
 import type { Position, ProjectItem } from '@t/project/api';
-import type { ProjectCardData } from '@components/cards/card-types';
-import DefaultImage from '@assets/images/devine-symbol.png';
 import { CardLoading } from '@components/common/LoadingLayouts';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { featuredProjects, recentProjects, type HomeProject } from '../../home/home-mock-data';
 import '../explore-shared.css';
 
 const projects = [...new Map([...featuredProjects, ...recentProjects].map(project => [project.id, project])).values()];
-type ExploreProject = ProjectCardData & { tags: string[]; recruiting: string; introduction: string };
-export function mapApiProject(item: ProjectItem): ExploreProject {
-  const positions = item.positions ?? item.recruitments ?? [];
-  const domain = DOMAIN_REVERSE_MAP[item.category ?? ''] ?? item.categoryName;
-  const status = mapApiProjectStatus(item.status);
-  return { id: String(item.projectId), title: item.title, thumbnail: item.thumbnailUrl || item.imageUrls?.[0] || DefaultImage,
-    domain: DOMAIN_OPTIONS.find(option => option === domain) as Domain | undefined ?? null,
-    memberCount: { current: positions.reduce((sum, position) => sum + (position.currentCount ?? 0), 0), total: positions.reduce((sum, position) => sum + (position.count ?? 0), 0) },
-    deadline: { remaining: typeof item.daysUntilDeadline === 'number' ? item.daysUntilDeadline : null, date: item.recruitmentDeadline ?? '' }, status,
-    description: item.summary?.trim() ?? '', introduction: '', tags: [], recruiting: positions.map(position => position.positionName).filter(Boolean).join(' · '),
-    techStacks: positions.flatMap(position => (position.techStacks ?? []).map(stack => stack.techStackName ?? stack.techStack ?? '').filter(Boolean)),
-    duration: item.durationRangeName ?? (item.durationMonths ? `${item.durationMonths}개월` : ''), workMode: item.modeName ?? '' };
-}
 type FilterKey = 'status' | 'domain' | 'tech' | 'role' | 'mode' | 'members' | 'duration';
 type Filters = Record<FilterKey, string[]>;
 const emptyFilters = (): Filters => ({ status: [], domain: [], tech: [], role: [], mode: [], members: [], duration: [] });
@@ -58,6 +45,22 @@ const options: Record<FilterKey, string[]> = {
   members: ['3명 이하', '4명', '5명 이상'],
   duration: Object.keys(PERIOD_TO_DURATION),
 };
+const techOptionsByKey = new Map(options.tech.map(option => [normalizeTechstackKey(option), option]));
+const techGroups = [
+  { label: '프론트엔드', keys: getKeysByPosition('frontend') },
+  { label: '백엔드', keys: getKeysByPosition('backend') },
+  { label: '인프라', keys: getKeysByPosition('infra') },
+].map(({ label, keys }) => ({
+  label,
+  options: [...new Set(keys.flatMap(key => {
+    const option = techOptionsByKey.get(normalizeTechstackKey(key));
+    return option ? [option] : [];
+  }))],
+}));
+const groupedTechOptions = new Set(techGroups.flatMap(group => group.options));
+const additionalTechOptions = options.tech.filter(option => !groupedTechOptions.has(option));
+if (additionalTechOptions.length) techGroups.push({ label: '기타', options: additionalTechOptions });
+
 const keys = Object.keys(labels) as FilterKey[];
 const PROJECT_BATCH_SIZE = 6;
 const sortOptions = [
@@ -69,9 +72,43 @@ const sortOptions = [
 function FilterGroup({ label, initiallyOpen, children }: { label: string; initiallyOpen: boolean; children: ReactNode }) {
   const [open, setOpen] = useState(initiallyOpen);
   return <section className={`explore-filter-group ${open ? 'is-open' : ''}`}>
-    <button type="button" className="explore-filter-heading" aria-expanded={open} onClick={() => setOpen(current => !current)}>{label}<ChevronIcon aria-hidden="true" /></button>
+    <button type="button" className="explore-filter-heading mb-[3px] flex min-h-[30px] w-full items-center justify-between rounded-[7px] border-0 bg-transparent px-[10px] text-left font-semibold text-[#ededf0] [&>svg]:size-[14px]" aria-expanded={open} onClick={() => setOpen(current => !current)}>{label}<ChevronIcon aria-hidden="true" /></button>
     <div className="explore-filter-panel" inert={!open}><div className="explore-filter-panel-inner">{children}</div></div>
   </section>;
+}
+
+function ProjectTechGroup({ label, options, selected, searching, onToggle }: {
+  label: string;
+  options: string[];
+  selected: string[];
+  searching: boolean;
+  onToggle: (option: string) => void;
+}) {
+  const panelId = useId();
+  const [expanded, setExpanded] = useState(false);
+  const open = searching || expanded;
+  const selectedCount = options.filter(option => selected.includes(option)).length;
+
+  return (
+    <div className={open ? 'project-tech-group is-open px-[2px]' : 'project-tech-group px-[2px]'}>
+      <button type="button" className="explore-filter-heading mb-[3px] flex min-h-[30px] w-full items-center justify-between rounded-[7px] border-0 bg-transparent px-[10px] text-left font-semibold text-[#ededf0] [&>svg]:size-[14px] project-tech-heading" aria-expanded={open}
+        aria-controls={panelId} onClick={() => setExpanded(current => !current)} disabled={searching}
+      >
+        <span>{label}{selectedCount > 0 && <span className="ml-[6px] text-[var(--project-accent)]">{selectedCount}</span>}</span>
+        <ChevronIcon aria-hidden="true" />
+      </button>
+      <div id={panelId} inert={!open} className="explore-filter-panel">
+        <div className="explore-filter-panel-inner">
+        {options.map(option => (
+          <label className={selected.includes(option) ? 'explore-filter-option selected' : 'explore-filter-option'} key={option}>
+            <input type="checkbox" checked={selected.includes(option)} onChange={() => onToggle(option)} />
+            <span>{option}</span>
+          </label>
+        ))}
+        </div>
+      </div>
+    </div>
+  );
 }
 
 function matches(project: ExploreProject, key: FilterKey, value: string) {
@@ -95,7 +132,18 @@ function matches(project: ExploreProject, key: FilterKey, value: string) {
 export default function ProjectExplorePage({ mode = 'search' }: { mode?: 'search' | 'recommend' }) {
   const [filters, setFilters] = useState<Filters>(emptyFilters);
   const [query, setQuery] = useState('');
+  const hasSearchTerm = Boolean(query.trim());
+  const searchPaginationReady = useSearchPaginationReady(query);
   const [techQuery, setTechQuery] = useState('');
+  const techSearchTerm = techQuery.trim().toLowerCase();
+  const techSearchKey = normalizeTechstackKey(techQuery);
+  const visibleTechGroups = techGroups.map(group => ({
+    ...group,
+    options: group.options.filter(option =>
+      option.toLowerCase().includes(techSearchTerm)
+        || (!!techSearchKey && normalizeTechstackKey(option).includes(techSearchKey)),
+    ),
+  })).filter(group => group.options.length > 0);
   const [sort, setSort] = useState('latest');
   const [view, setView] = useState<'list' | 'grid'>('list');
   const [saved, setSaved] = useState<Set<string>>(() => new Set());
@@ -158,7 +206,7 @@ export default function ProjectExplorePage({ mode = 'search' }: { mode?: 'search
         { transform: 'translate(0, 0)', opacity: 1 },
       ], { duration: 380, delay: Math.min(index, 7) * 18, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'backwards' });
     });
-  }, [view, filters, query]);
+  }, [view, filters]);
   const toggle = (key: FilterKey, value: string) => { capturePositions(); setVisibleCount(PROJECT_BATCH_SIZE); setFilters(current => ({ ...current, [key]: value === '전체' ? [] : current[key].includes(value) ? current[key].filter(item => item !== value) : [...current[key], value] })); };
   const reset = () => { capturePositions(); setVisibleCount(PROJECT_BATCH_SIZE); setFilters(emptyFilters()); setQuery(''); setTechQuery(''); };
   useEffect(() => {
@@ -186,16 +234,18 @@ export default function ProjectExplorePage({ mode = 'search' }: { mode?: 'search
     const observer = new IntersectionObserver(entries => {
       if (entries.some(entry => entry.isIntersecting)) {
         if (visibleCount < filtered.length) setVisibleCount(count => Math.min(count + PROJECT_BATCH_SIZE, filtered.length));
-        else if (!useMockData && apiProjects.hasNextPage && !apiProjects.isFetchingNextPage) void apiProjects.fetchNextPage();
+        else if (!hasSearchTerm && !useMockData && apiProjects.hasNextPage && !apiProjects.isFetchingNextPage) void apiProjects.fetchNextPage();
       }
     }, { rootMargin: '0px 0px 200px 0px' });
     observer.observe(target);
     return () => observer.disconnect();
-  }, [hasMore, visibleCount, filtered.length, apiProjects.hasNextPage, apiProjects.isFetchingNextPage, apiProjects.fetchNextPage]);
+  }, [hasMore, hasSearchTerm, visibleCount, filtered.length, apiProjects.hasNextPage, apiProjects.isFetchingNextPage, apiProjects.fetchNextPage]);
   useEffect(() => {
-    const needsFullResults = Boolean(query.trim()) || keys.some(key => filters[key].length > 0) || sort !== 'latest';
-    if (!useMockData && needsFullResults && apiProjects.hasNextPage && !apiProjects.isFetching && !apiProjects.isFetchNextPageError) void apiProjects.fetchNextPage();
-  }, [query, filters, sort, apiProjects.hasNextPage, apiProjects.isFetching, apiProjects.isFetchNextPageError, apiProjects.fetchNextPage]);
+    const needsFullResults = hasSearchTerm
+      ? searchPaginationReady
+      : keys.some(key => filters[key].length > 0) || sort !== 'latest';
+    if (!useMockData && needsFullResults && apiProjects.hasNextPage && !apiProjects.isFetching && !apiProjects.isFetchNextPageError) void apiProjects.fetchNextPage({ cancelRefetch: false });
+  }, [hasSearchTerm, searchPaginationReady, filters, sort, apiProjects.hasNextPage, apiProjects.isFetching, apiProjects.isFetchNextPageError, apiProjects.fetchNextPage]);
   const changeBookmark = async (project: ExploreProject, next: boolean) => {
     if (useMockData) { setSaved(current => { const updated = new Set(current); if (next) updated.add(project.id); else updated.delete(project.id); return updated; }); return; }
     const token = await getToken();
@@ -209,29 +259,37 @@ export default function ProjectExplorePage({ mode = 'search' }: { mode?: 'search
   return <div className="project-explore desktop-content">
     <Helmet><title>프로젝트 {mode === 'recommend' ? '추천' : '탐색'} | Devine</title></Helmet>
     <aside className="explore-sidebar" aria-label="프로젝트 필터">
-      <div className="explore-sidebar-title"><strong>필터</strong><button type="button" onClick={reset}>전체 초기화</button></div>
+      <div className="explore-sidebar-title flex items-center justify-between border-b border-[#25262b] px-[10px] pt-[8px] pb-[15px] text-[14px]"><strong>필터</strong><button type="button" onClick={reset}>전체 초기화</button></div>
       {keys.map(key => <FilterGroup key={key} label={labels[key]} initiallyOpen={key === 'status' || key === 'domain' || key === 'tech'}>
-        {key === 'tech' && <label className="explore-tech-search"><SearchIcon aria-hidden="true" /><input value={techQuery} onChange={event => setTechQuery(event.target.value)} placeholder="기술 스택 검색" aria-label="기술 스택 검색" /></label>}
-        {options[key].filter(option => key !== 'tech' || option.toLowerCase().includes(techQuery.toLowerCase())).map(option => <label className={`explore-filter-option ${(option === '전체' ? filters[key].length === 0 : filters[key].includes(option)) ? 'selected' : ''}`} key={option}>
-          <input type="checkbox" checked={option === '전체' ? filters[key].length === 0 : filters[key].includes(option)} onChange={() => toggle(key, option)} /> <span>{option}</span>
-        </label>)}
+        {key === 'tech' ? <>
+          <label className="explore-tech-search"><SearchIcon aria-hidden="true" /><input value={techQuery} onChange={event => setTechQuery(event.target.value)} placeholder="기술 스택 검색" aria-label="기술 스택 검색" /></label>
+          {visibleTechGroups.map(group => (
+            <ProjectTechGroup key={group.label} {...group} selected={filters.tech} searching={!!techSearchTerm} onToggle={option => toggle('tech', option)} />
+          ))}
+          {visibleTechGroups.length === 0 && <p className="px-[10px] py-[6px] text-[var(--text-secondary)]">일치하는 기술이 없어요.</p>}
+        </> : options[key].map(option => {
+          const selected = option === '전체' ? filters[key].length === 0 : filters[key].includes(option);
+          return <label className={selected ? 'explore-filter-option selected' : 'explore-filter-option'} key={option}>
+            <input type="checkbox" checked={selected} onChange={() => toggle(key, option)} /> <span>{option}</span>
+          </label>;
+        })}
       </FilterGroup>)}
     </aside>
-    <div className="explore-main">
-      <div className="explore-title"><h1>{mode === 'recommend' ? '추천' : '탐색'}</h1><p>프로젝트와 함께할 팀원을 찾아보세요.</p></div>
+    <div className="explore-main min-w-0">
+      <div className="mt-[4px] mb-[18px]"><h1 className="m-0 mb-[3px] text-[26px] leading-[1.3] font-[750] tracking-[-0.04em]">{mode === 'recommend' ? '추천' : '탐색'}</h1><p className="m-0 text-[var(--text-secondary)]">프로젝트와 함께할 팀원을 찾아보세요.</p></div>
       <ExploreTabs mode={mode} />
-      <label className="explore-search"><SearchIcon aria-hidden="true" /><input ref={searchRef} value={query} onChange={event => { capturePositions(); setVisibleCount(PROJECT_BATCH_SIZE); setQuery(event.target.value); }} placeholder="프로젝트명, 키워드, 기술 스택을 검색해보세요." aria-label="프로젝트 검색" /><kbd>Ctrl / ⌘ K</kbd></label>
+      <label className="explore-search flex items-center gap-[12px]"><SearchIcon aria-hidden="true" /><input ref={searchRef} value={query} onChange={event => { setVisibleCount(PROJECT_BATCH_SIZE); setQuery(event.target.value); }} placeholder="프로젝트명, 키워드, 기술 스택을 검색해보세요." aria-label="프로젝트 검색" /><kbd>Ctrl / ⌘ K</kbd></label>
       <ExploreSelectedFilters items={keys.flatMap(key => filters[key].map(value => ({ id: `${key}:${value}`, label: value, group: labels[key], onRemove: () => toggle(key, value) })))} onClear={() => { capturePositions(); setVisibleCount(PROJECT_BATCH_SIZE); setFilters(emptyFilters()); }} />
       <div className="explore-toolbar">
-        <div className="explore-view-controls"><SortMenu options={sortOptions} value={sort} onChange={value => { setVisibleCount(PROJECT_BATCH_SIZE); setSort(value); }} /><ViewToggle value={view} onChange={changeView} /></div>
+        <div className="explore-view-controls ml-auto flex items-center gap-[7px] whitespace-nowrap"><SortMenu options={sortOptions} value={sort} onChange={value => { setVisibleCount(PROJECT_BATCH_SIZE); setSort(value); }} /><ViewToggle value={view} onChange={changeView} /></div>
       </div>
       {!useMockData && apiProjects.isPending && <CardLoading kind="project" view={view} />}
-      {!useMockData && apiProjects.isError && !apiProjects.data && <div role="alert" className="explore-empty"><strong>프로젝트를 불러오지 못했어요.</strong><button type="button" onClick={() => void apiProjects.refetch()}>다시 시도</button></div>}
+      {!useMockData && apiProjects.isError && !apiProjects.data && <div role="alert" className="explore-empty"><strong className="text-[16px] text-[var(--text-main)]">프로젝트를 불러오지 못했어요.</strong><button type="button" onClick={() => void apiProjects.refetch()}>다시 시도</button></div>}
       <div ref={projectsRef} className={`explore-projects explore-projects-${view}`}>
-        {filtered.slice(0, visibleCount).map(project => <ProjectCard key={project.id} project={project} saved={useMockData ? saved.has(project.id) : bookmarkItems.some(item => item.targetType === 'PROJECT' && item.targetId === Number(project.id))} variant={view} showTechStacks={false} onOpen={() => navigate(`/project/${useMockData ? `sample-${project.id}` : project.id}`)} onBookmarkChange={next => void changeBookmark(project, next)} />)}
-        {filtered.length === 0 && (useMockData || (!apiProjects.isPending && !apiProjects.isError && !apiProjects.hasNextPage)) && <div className="explore-empty"><strong>조건에 맞는 프로젝트가 없어요.</strong><p>검색어나 필터를 바꿔 다시 찾아보세요.</p><button type="button" onClick={reset}>필터 초기화</button></div>}
+        {filtered.slice(0, visibleCount).map((project, index) => <ProjectCard key={project.id} lazyImage={index >= PROJECT_BATCH_SIZE} project={project} saved={useMockData ? saved.has(project.id) : bookmarkItems.some(item => item.targetType === 'PROJECT' && item.targetId === Number(project.id))} variant={view} showTechStacks={false} onOpen={() => navigate(`/project/${useMockData ? `sample-${project.id}` : project.id}`)} onBookmarkChange={next => void changeBookmark(project, next)} />)}
+        {filtered.length === 0 && (useMockData || (!apiProjects.isPending && !apiProjects.isError && !apiProjects.hasNextPage)) && <div className="explore-empty"><strong className="text-[16px] text-[var(--text-main)]">조건에 맞는 프로젝트가 없어요.</strong><p>검색어나 필터를 바꿔 다시 찾아보세요.</p><button type="button" onClick={reset}>필터 초기화</button></div>}
       </div>
-      {hasMore && <div ref={loadMoreRef} className="explore-load-more">{apiProjects.isFetchingNextPage ? '프로젝트를 불러오고 있어요…' : (typeof IntersectionObserver === 'undefined' || apiProjects.isFetchNextPageError) && <button type="button" onClick={() => { if (visibleCount < filtered.length) setVisibleCount(count => Math.min(count + PROJECT_BATCH_SIZE, filtered.length)); else void apiProjects.fetchNextPage(); }}>프로젝트 더 보기</button>}</div>}
+      {hasMore && <div ref={loadMoreRef} className="explore-load-more min-h-px text-center">{apiProjects.isFetchingNextPage ? '프로젝트를 불러오고 있어요…' : (typeof IntersectionObserver === 'undefined' || apiProjects.isFetchNextPageError) && <button type="button" onClick={() => { if (visibleCount < filtered.length) setVisibleCount(count => Math.min(count + PROJECT_BATCH_SIZE, filtered.length)); else void apiProjects.fetchNextPage(); }}>프로젝트 더 보기</button>}</div>}
     </div>
   </div>;
 }

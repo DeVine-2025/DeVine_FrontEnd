@@ -116,22 +116,22 @@ const LoginPage = () => {
       <section className="login-content" aria-labelledby="login-title">
         <img src={BrandLogo} alt="DeVine" className="login-logo" />
         <h1 id="login-title">DeVine 시작하기</h1>
-        <p className="login-description">코드로 증명하고, 데이터로 연결하다.</p>
-        <div className="login-actions">
+        <p className="login-description m-0 mt-[14px] text-[18px] leading-[1.6] text-[#b5b7c2]">코드로 증명하고, 데이터로 연결하다.</p>
+        <div className="login-actions grid gap-[12px]">
           <button type="button" onClick={() => void handleOAuthSignIn('github')}
             disabled={!isLoaded || isAnyLoading} aria-busy={loadingProvider === 'github'}
-            className="login-provider login-provider--github">
+            className="login-provider login-provider--github bg-[#f5f5f7] text-[#101116]">
             {loadingProvider === 'github' ? <span className="login-spinner" aria-hidden="true" /> : <GithubIcon aria-hidden="true" />}
             {loadingProvider === 'github' ? '로그인 진행 중…' : 'GitHub로 계속하기'}
           </button>
           <button type="button" onClick={() => void handleOAuthSignIn('google')}
             disabled={!isLoaded || isAnyLoading} aria-busy={loadingProvider === 'google'}
-            className="login-provider login-provider--google">
+            className="login-provider login-provider--google border-[#41424c] bg-[#1b1c23] text-[#f5f5f7]">
             {loadingProvider === 'google' ? <span className="login-spinner" aria-hidden="true" /> : <GoogleIcon aria-hidden="true" />}
             {loadingProvider === 'google' ? '로그인 진행 중…' : 'Google로 계속하기'}
           </button>
         </div>
-        <p className="login-note"><Gift aria-hidden="true" /> GitHub 로그인 시 무료 리포트 1회 제공</p>
+        <p className="login-note mt-[var(--login-note-gap,30px)] flex items-center justify-center gap-[10px] text-[15px] leading-[1.6] text-[#b5b7c2]"><Gift aria-hidden="true" /> GitHub 로그인 시 무료 리포트 1회 제공</p>
         {isAnyLoading && <span className="sr-only" role="status">로그인 창으로 이동 중입니다.</span>}
       </section>
     </div>

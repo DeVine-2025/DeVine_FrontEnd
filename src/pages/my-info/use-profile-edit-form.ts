@@ -7,6 +7,7 @@ import {
   updateMyProfile,
 } from '@apis/myInfo/my-info.queries';
 import { isTechnologySkill } from '@apis/techstacks';
+import { useTechstacks } from '@hooks/useTechstacks';
 import { useAuth } from '@clerk/clerk-react';
 import { DOMAIN_MAP, DOMAIN_REVERSE_MAP } from '@constants/domain';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -23,7 +24,23 @@ export function useProfileEditForm() {
   const { data: profileData, isLoading } = useQuery(myInfoQueries.profile());
   const techStackQuery = myInfoQueries.getMyTechStacks();
   const { data: techStackData } = useQuery(techStackQuery);
-  const stack = techStackData?.result?.techstacks.filter(isTechnologySkill) ?? [];
+  const savedStack = techStackData?.result?.techstacks.filter(isTechnologySkill) ?? [];
+  const { data: stackCatalog = [] } = useTechstacks();
+  const [draftStackIds, setDraftStackIds] = useState<number[] | null>(null);
+  const savedStackIds = new Set(savedStack.map((item) => item.techstackId));
+  const selectedStackIds = draftStackIds ?? [...savedStackIds];
+  const selectedIds = new Set(selectedStackIds);
+  const added = selectedStackIds.filter((id) => !savedStackIds.has(id));
+  const removed = [...savedStackIds].filter((id) => !selectedIds.has(id));
+  const stackChanged = added.length > 0 || removed.length > 0;
+  const stackById = new Map(
+    [...stackCatalog.flatMap((group) => group.list), ...savedStack]
+      .map((item) => [item.techstackId, item] as const),
+  );
+  const stack = selectedStackIds.flatMap((id) => {
+    const item = stackById.get(id);
+    return item ? [item] : [];
+  });
 
   // 상태 관리
   const [nickname, setNickname] = useState<string>('');
@@ -134,11 +151,6 @@ export function useProfileEditForm() {
   // 프로필 수정 mutation
   const updateMutation = useMutation({
     mutationFn: updateMyProfile,
-    onSuccess: () => {
-      alert('프로필이 성공적으로 수정되었습니다.');
-      queryClient.invalidateQueries({ queryKey: ['member'] });
-      navigate('/my-info');
-    },
     onError: (error) => {
       const response = isAxiosError<{ code?: string; message?: string }>(error)
         ? error.response
@@ -156,7 +168,7 @@ export function useProfileEditForm() {
     domains.some((domain) => !originalData.domains.includes(domain));
 
   // 데이터 변경 여부 확인
-  const hasChanges = () => {
+  const hasProfileChanges = () => {
     return (
       nickname !== originalData.nickname ||
       introduction !== originalData.introduction ||
@@ -171,8 +183,8 @@ export function useProfileEditForm() {
     );
   };
 
-  const isButtonDisabled =
-    !hasChanges() || updateMutation.isPending || stackMutation.isPending || isUploadingImage;
+  const isSaving = updateMutation.isPending || stackMutation.isPending;
+  const isButtonDisabled = (!hasProfileChanges() && !stackChanged) || isSaving || isUploadingImage;
 
   const toggleDomain = (value: string) => {
     setDomains((prev) => {
@@ -191,13 +203,11 @@ export function useProfileEditForm() {
   };
 
   const handleStackApply = (selectedStackIds: string[]) => {
-    const currentIds = new Set(stack.map((item) => item.techstackId));
-    const selectedIds = new Set(selectedStackIds.map(Number));
-    const added = [...selectedIds].filter((id) => !currentIds.has(id));
-    const removed = [...currentIds].filter((id) => !selectedIds.has(id));
-    if (added.length || removed.length) {
-      stackMutation.mutate({ added, removed });
-    }
+    setDraftStackIds([...new Set(selectedStackIds.map(Number))]);
+  };
+
+  const removeStack = (id: number) => {
+    setDraftStackIds((current) => (current ?? selectedStackIds).filter((entry) => entry !== id));
   };
 
   // 이미지 파일 선택 핸들러
@@ -285,7 +295,8 @@ export function useProfileEditForm() {
     }
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
+    if (isButtonDisabled) return;
     if (domainsChanged && domains.length === 0) {
       alert('관심 도메인을 최소 1개 선택해 주세요.');
       return;
@@ -329,7 +340,15 @@ export function useProfileEditForm() {
       proposalAlarm: profileData?.result?.member?.proposalAlarm ?? false,
     };
 
-    updateMutation.mutate(updateData);
+    try {
+      if (stackChanged) await stackMutation.mutateAsync({ added, removed });
+      if (hasProfileChanges()) await updateMutation.mutateAsync(updateData);
+      void queryClient.invalidateQueries({ queryKey: ['member'] });
+      alert('프로필이 성공적으로 수정되었습니다.');
+      navigate('/my-info');
+    } catch {
+      // 각 요청의 오류는 mutation에서 안내하고, 남은 편집 내용은 유지한다.
+    }
   };
 
   return {
@@ -351,8 +370,9 @@ export function useProfileEditForm() {
     fileInputRef,
     techStackData,
     stack,
-    updateMutation,
-    stackMutation,
+    selectedStackIds,
+    isSaving,
+    removeStack,
     isButtonDisabled,
     handleSave,
     handleImageClick,

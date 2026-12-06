@@ -44,14 +44,14 @@ export default function ReportPreview() {
       </div>
 
       <div
-        className="pay-preview-progress"
+        className="pay-preview-progress mt-[-8px] mb-[16px] flex items-center gap-[10px] text-[11px] text-[var(--ui-500)] tabular-nums"
         aria-label={`샘플 리포트 ${previewTab + 1} / ${REPORT_PREVIEW_SECTION_COUNT}`}
       >
         <span>
           {String(previewTab + 1).padStart(2, '0')} /{' '}
           {String(REPORT_PREVIEW_SECTION_COUNT).padStart(2, '0')}
         </span>
-        <div className="pay-preview-progress-track" aria-hidden="true">
+        <div className="pay-preview-progress-track h-[2px] w-[64px] overflow-hidden rounded-[2px]" aria-hidden="true">
           <span
             key={`${previewTab}-${isPreviewHovered}-${isPreviewFocused}`}
             className={isPreviewHovered || isPreviewFocused ? 'is-paused' : ''}

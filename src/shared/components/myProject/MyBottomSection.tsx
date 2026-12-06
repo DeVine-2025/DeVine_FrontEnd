@@ -59,7 +59,7 @@ function AnimatedProjectTabs({ projectTab, onChangeProjectTab }: Pick<Props, 'pr
           {label}
         </button>
       ))}
-      <span ref={indicatorRef} className="explore-tabs-indicator" aria-hidden="true" />
+      <span ref={indicatorRef} className="explore-tabs-indicator h-[2px] rounded-[2px]" aria-hidden="true" />
     </nav>
   );
 }

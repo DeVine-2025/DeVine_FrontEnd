@@ -140,8 +140,8 @@ export default function MatchingInbox({
     const isProposal = role === 'developer' ? item.incoming : !item.incoming;
     return <article key={item.id} className="matching-detail" aria-label={item.title + ' 상세 정보'}>
       <div className="matching-detail-header">
-        {role === 'pm' && <span className="matching-avatar matching-avatar--detail" aria-hidden="true">{item.image ? <img src={item.image} alt="" /> : Array.from(item.title.trim())[0]}</span>}
-        <div className="matching-detail-person">
+        {role === 'pm' && <span className="matching-avatar grid shrink-0 place-items-center overflow-hidden rounded-full bg-[var(--surface-badge)] font-[650] text-[var(--text-main)] [&>img]:size-full [&>img]:object-cover matching-avatar--detail" aria-hidden="true">{item.image ? <img src={item.image} alt="" /> : Array.from(item.title.trim())[0]}</span>}
+        <div className="matching-detail-person min-w-0 flex-1 [overflow-wrap:anywhere]">
           <h2>
             {item.href ? (
               <Link to={item.href} className={'matching-title-link ' + focus} title={detailLabel}>
@@ -158,15 +158,15 @@ export default function MatchingInbox({
         <div className="matching-detail-info"><span>{item.incoming ? <Inbox size={18} aria-hidden="true" /> : <Send size={18} aria-hidden="true" />} 지원 유형</span><strong>{item.incoming ? copy.incoming : copy.outgoing}</strong></div>
         {item.subtitle && <div className="matching-detail-info"><span><UserRound size={18} aria-hidden="true" /> 지원 포지션</span><strong>{item.subtitle}</strong></div>}
       </div>
-      <div className="matching-detail-section matching-message">
-        <div className="matching-message-heading">
-          <h3><MessageSquare size={17} aria-hidden="true" />{isProposal ? '제안 메시지' : '지원 메시지'}</h3>
+      <div className="matching-detail-section matching-message pb-[0]">
+        <div className="matching-message-heading mb-[12px] flex flex-wrap items-center justify-between gap-x-[12px] gap-y-[4px]">
+          <h3 className="m-0 inline-flex items-center gap-[8px]"><MessageSquare size={17} aria-hidden="true" />{isProposal ? '제안 메시지' : '지원 메시지'}</h3>
         </div>
-        <div className="matching-message-body">
-          {item.message ? <><p className="matching-message-text">{item.message}</p>{item.messageIsSample && <span className="matching-message-sample">예시 메시지</span>}</> : <p className="matching-message-empty">확인할 수 있는 메시지가 없어요.</p>}
+        <div className="matching-message-body rounded-[11px]">
+          {item.message ? <><p className="matching-message-text text-[15px] leading-[1.65] whitespace-pre-wrap [overflow-wrap:anywhere] text-[var(--text-main)]">{item.message}</p>{item.messageIsSample && <span className="matching-message-sample mt-[8px] block">예시 메시지</span>}</> : <p className="matching-message-empty">확인할 수 있는 메시지가 없어요.</p>}
         </div>
       </div>
-      {failedIds.includes(item.id) && <p role="alert" className="matching-detail-error">응답을 저장하지 못했어요. 다시 시도해 주세요.</p>}
+      {failedIds.includes(item.id) && <p role="alert" className="matching-detail-error pt-[12px] text-[13px] text-[var(--form-error)]">응답을 저장하지 못했어요. 다시 시도해 주세요.</p>}
       {group === 'needsReply' && <div className="matching-detail-actions">
         {pending && <span role="status">저장 중…</span>}
         <button type="button" disabled={pending} onClick={() => void respond(item.id, 'REJECT')} className={buttonClass + ' matching-reject'}>거절</button>
@@ -178,12 +178,12 @@ export default function MatchingInbox({
   return (
     <section aria-label="지원 및 제안 목록" className="matching-inbox min-w-0">
       <nav ref={navRef} className="matching-filter-bar" aria-label="지원 상태 필터">
-        <span ref={indicatorRef} className="matching-filter-indicator" aria-hidden="true" />
+        <span ref={indicatorRef} className="matching-filter-indicator h-[36px] rounded-[8px]" aria-hidden="true" />
         {filters.map(({ value, label }) => (
           <button key={value} type="button" aria-pressed={filter === value} onClick={() => changeFilter(value)}
             className={'matching-filter ' + focus}>
             {label}
-            {!loading && (value === 'waiting' || value === 'result') && <span className="matching-filter-count tabular-nums">{counts[value]}{partial}</span>}
+            {!loading && (value === 'waiting' || value === 'result') && <span className="matching-filter-count tabular-nums min-w-[19px] h-[19px] rounded-[5px] text-[11px]">{counts[value]}{partial}</span>}
           </button>
         ))}
       </nav>
@@ -221,8 +221,8 @@ export default function MatchingInbox({
       ) : visibleRows.length > 0 ? (
         <div className="matching-workspace">
           <div className="matching-list-panel">
-            <div className="matching-list-heading">
-              <h2>지원 목록 <span>{visibleRows.length}{partial}</span></h2>
+            <div className="matching-list-heading mb-[24px] flex items-center justify-between gap-[10px]">
+              <h2 className="text-[19px] font-bold text-[var(--text-main)]">지원 목록 <span className="ms-[8px] text-[15px] text-[var(--text-secondary)]">{visibleRows.length}{partial}</span></h2>
               <label className="matching-sort">
                 <select aria-label="지원 목록 정렬" value={sort} onChange={(event) => setSort(event.target.value === 'oldest' ? 'oldest' : 'latest')}>
                   <option value="latest">최신순</option><option value="oldest">오래된순</option>
@@ -235,8 +235,8 @@ export default function MatchingInbox({
                   const selected = item.id === selectedRow?.id;
                   return <li key={item.id}>
                     <button type="button" className={'matching-list-item ' + focus} aria-pressed={selected} onClick={() => setSelectedId(item.id)}>
-                      {role === 'pm' && <span className="matching-avatar matching-avatar--list" aria-hidden="true">{item.image ? <img src={item.image} alt="" /> : Array.from(item.title.trim())[0]}</span>}
-                      <span className="matching-list-copy"><strong>{item.title}</strong><small>{[item.projectName, item.subtitle].filter(Boolean).join(' · ')}</small></span>
+                      {role === 'pm' && <span className="matching-avatar grid shrink-0 place-items-center overflow-hidden rounded-full bg-[var(--surface-badge)] font-[650] text-[var(--text-main)] [&>img]:size-full [&>img]:object-cover matching-avatar--list w-[42px] h-[42px] text-[17px]" aria-hidden="true">{item.image ? <img src={item.image} alt="" /> : Array.from(item.title.trim())[0]}</span>}
+                      <span className="matching-list-copy grid min-w-0 flex-1 gap-[3px] [overflow-wrap:anywhere]"><strong>{item.title}</strong><small>{[item.projectName, item.subtitle].filter(Boolean).join(' · ')}</small></span>
                       <span className="matching-status" data-status={value === 'needsReply' ? 'action' : value === 'waiting' ? 'waiting' : item.decision === 'ACCEPT' ? 'accepted' : 'rejected'}>{value === 'needsReply' ? '응답 필요' : value === 'waiting' ? '답변 대기' : statusText(item, value)}</span>
                     </button>
                     {selected && <div className="matching-detail-mobile">{renderDetail(item)}</div>}

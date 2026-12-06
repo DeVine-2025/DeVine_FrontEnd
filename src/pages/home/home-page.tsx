@@ -1,3 +1,5 @@
+import nextTeamBanner from './assets/team-illustration.webp';
+import nextProjectBanner from './assets/start-illustration.webp';
 import ArrowIcon from '@assets/icons/arrow-left-admin.svg?react';
 import HomeLiveSections from './home-live-sections';
 import { useMockData } from '../../shared/config/data-mode';
@@ -16,6 +18,7 @@ import {
   recommendedDevelopers,
   recommendedProjects,
 } from './home-mock-data';
+import '../search/explore-shared.css';
 import './home-page.css';
 import './home-cards.css';
 import '@components/cards/home-recommended-project-card.css';
@@ -114,6 +117,19 @@ export default function HomePage() {
   const editorial = editorials[slide];
 
   useEffect(() => {
+    if (paused || hoveringBanner || focusingBanner || reduceMotion) return;
+    const nextBanner = [undefined, nextTeamBanner, nextProjectBanner][(slide + 1) % editorials.length];
+    if (!nextBanner) return;
+    // Give the currently visible CSS background time to start loading first.
+    const timer = window.setTimeout(() => {
+      const image = new Image();
+      image.fetchPriority = 'low';
+      image.src = nextBanner;
+    }, 1000);
+    return () => window.clearTimeout(timer);
+  }, [slide, paused, hoveringBanner, focusingBanner, reduceMotion]);
+
+  useEffect(() => {
     const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
     const updatePreference = () => setReduceMotion(preference.matches);
     preference.addEventListener('change', updatePreference);
@@ -168,19 +184,19 @@ export default function HomePage() {
           }}
         >
           <div className="home-editorial-copy" key={editorial.label}>
-            <div className="home-banner-eyebrow">{editorial.sceneTag}</div>
+            <div className="home-banner-eyebrow text-[11px] font-bold mb-[14px]">{editorial.sceneTag}</div>
             <h1>
-              {editorial.title.map((line) => <span key={line}>{line}</span>)}
+              {editorial.title.map((line) => <span className="block" key={line}>{line}</span>)}
             </h1>
             <p>
-              {editorial.description.map((line) => <span key={line}>{line}</span>)}
+              {editorial.description.map((line) => <span className="block" key={line}>{line}</span>)}
             </p>
             <Link className="home-editorial-cta" to={editorial.to}>
               {editorial.action}
               <ArrowIcon aria-hidden="true" />
             </Link>
           </div>
-          <div className="home-editorial-controls">
+          <div className="home-editorial-controls flex items-center">
             <button
               type="button"
               className="home-editorial-pause"
@@ -193,7 +209,7 @@ export default function HomePage() {
             >
               <span aria-hidden="true">{paused || reduceMotion ? '▶' : 'Ⅱ'}</span>
             </button>
-            <fieldset className="home-editorial-pagination" aria-label="배너 선택">
+            <fieldset className="home-editorial-pagination [padding:0] [margin:0] [position:absolute] flex gap-[8px] [right:26px] [bottom:24px]" aria-label="배너 선택">
               {editorials.map((item, index) => (
                 <button
                   key={item.label}
@@ -214,7 +230,7 @@ export default function HomePage() {
             description="지금 많은 개발자들의 관심을 받고 있는 프로젝트를 만나보세요."
             to="/search/projects"
           />
-          <div className="home-featured-grid explore-projects-grid">
+          <div className="home-featured-grid explore-projects-grid gap-[12px]">
             {featuredProjects.slice(0, 3).map((project) => <ProjectCard key={project.id} project={project} saved={bookmarks.has(project.id)} variant="grid" showProfiles showTechStacks={false} onOpen={() => navigate(`/project/sample-${project.id}`)} onBookmarkChange={() => toggleBookmark(project.id)} />)}
           </div>
         </section>

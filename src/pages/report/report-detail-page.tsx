@@ -98,14 +98,14 @@ const ReportDetailPage = () => {
     staleTime: 5 * 60 * 1000,
   });
   const otherMissing = !isSamplePreview && ((otherReport.isSuccess && !otherReport.data) || (otherReport.isError && /: 404$/.test(otherReport.error.message)));
-  const reportTabs = <nav ref={navRef} className="report-type-tabs" aria-label="리포트 종류">{(['MAIN', 'DETAIL'] as const).map(tabType => <button key={tabType} type="button" aria-current={type === tabType ? 'page' : undefined} disabled={tabType === otherType && otherMissing} title={tabType === otherType && otherMissing ? '아직 생성되지 않은 리포트입니다' : undefined} onClick={() => selectType(tabType)}>{tabType === 'MAIN' ? '메인 리포트' : '상세 리포트'}</button>)}<span ref={indicatorRef} className="report-type-indicator" aria-hidden="true" /></nav>;
+  const reportTabs = <nav ref={navRef} className="report-type-tabs" aria-label="리포트 종류">{(['MAIN', 'DETAIL'] as const).map(tabType => <button key={tabType} type="button" aria-current={type === tabType ? 'page' : undefined} disabled={tabType === otherType && otherMissing} title={tabType === otherType && otherMissing ? '아직 생성되지 않은 리포트입니다' : undefined} onClick={() => selectType(tabType)}>{tabType === 'MAIN' ? '메인 리포트' : '상세 리포트'}</button>)}<span ref={indicatorRef} className="report-type-indicator h-[2px] rounded-[2px]" aria-hidden="true" /></nav>;
 
 
 
   return <div className={`rw-full-page ${fromFolder ? 'report-folder-arrival' : ''}`}>
     {reportTabs}
     {!isSamplePreview && isLoading ? <ReportWorkspaceLoading /> :
-      ((!isSamplePreview && isError) || !report) ? <div className="report-type-message" role="alert">리포트를 불러오지 못했어요. 리포트가 생성되었는지 확인하거나 잠시 후 다시 시도해 주세요.{import.meta.env.DEV && useMockData && <button className="rw-preview-link" onClick={() => setSearchParams({ type: 'MAIN', preview: 'sample' })}>샘플 리포트 보기</button>}</div> :
+      ((!isSamplePreview && isError) || !report) ? <div className="report-type-message" role="alert">리포트를 불러오지 못했어요. 리포트가 생성되었는지 확인하거나 잠시 후 다시 시도해 주세요.{import.meta.env.DEV && useMockData && <button className="rw-preview-link mt-[16px] block" onClick={() => setSearchParams({ type: 'MAIN', preview: 'sample' })}>샘플 리포트 보기</button>}</div> :
       report.reportType === 'MAIN' ? <>
         <div ref={printRef} className="report-print-content report-print-main"><MainDetail data={report.content as ReportMainContent} onPrint={handlePrint} repoUrl={report.gitRepoUrl} /></div>
       </> : <>

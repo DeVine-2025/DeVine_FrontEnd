@@ -73,7 +73,6 @@
 .page-transition--collection .devine-home > .home-editorial,
 .page-transition--collection .devine-home > .home-section,
 .page-transition--collection .project-explore > .explore-sidebar,
-.page-transition--collection .project-explore > .explore-main,
 .page-transition--collection .recommendation-page > .recommendation-heading,
 .page-transition--collection .recommendation-page > .rec-basis,
 .page-transition--collection .recommendation-page > .rec-grid {
@@ -81,7 +80,6 @@
     transform-origin: 50% 85%;
 }
 .page-transition--collection .devine-home > .home-section:nth-of-type(2),
-.page-transition--collection .project-explore > .explore-main,
 .page-transition--collection .recommendation-page > .rec-basis { animation-delay: 35ms; }
 .page-transition--collection .devine-home > .home-section:nth-of-type(3),
 .page-transition--collection .recommendation-page > .rec-grid { animation-delay: 70ms; }
@@ -90,7 +88,6 @@
     .page-transition--collection .devine-home > .home-editorial,
     .page-transition--collection .devine-home > .home-section,
     .page-transition--collection .project-explore > .explore-sidebar,
-    .page-transition--collection .project-explore > .explore-main,
     .page-transition--collection .recommendation-page > .recommendation-heading,
     .page-transition--collection .recommendation-page > .rec-basis,
     .page-transition--collection .recommendation-page > .rec-grid { animation: none; }

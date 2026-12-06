@@ -117,7 +117,7 @@ export default function DeveloperDetailPage() {
             )}
           </div>
           {sampleDeveloper && previewAction && previewAction.nickname === nickname && (
-            <p className="my-info-muted mt-3" role="status">{previewAction.message}</p>
+            <p className="my-info-muted mt-3 text-[15px]" role="status">{previewAction.message}</p>
           )}
         </aside>
       )}

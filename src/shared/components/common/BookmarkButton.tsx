@@ -195,7 +195,7 @@ function MorphingBookmarkButton({
           <path ref={cornerPath} className="corner" d={BOOKMARK_PATHS.corner} />
         </svg>
       </span>
-      <output className="bookmark-status" aria-live="polite">
+      <output className="bookmark-status w-[1px] h-[1px] whitespace-nowrap" aria-live="polite">
         {errorMessage}
       </output>
     </button>

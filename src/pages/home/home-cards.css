@@ -1,3 +1,4 @@
+@reference "tailwindcss";
 /* Home card rhythm: 24px outer padding, 16px groups, 8px related items. */
 .devine-home {
   --home-space-content: 8px;
@@ -34,53 +35,44 @@
 .devine-home .home-project-card { --home-card-radius: 16px; }
 .devine-home .home-project-featured,
 .devine-home .home-recommended-projects .home-project-card { --home-card-radius: 20px; }
-.devine-home .home-featured-grid { grid-template-columns: 1.3fr 1fr; gap: 8px; }
-.devine-home .home-featured-list { gap: 8px; }
-.devine-home :is(.home-recent-grid, .home-developers-grid) { gap: 8px; }
-.devine-home .home-developer-card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
-.devine-home .home-featured-grid .project-card--grid .explore-card-main { padding-bottom: 10px; }
+.devine-home .home-featured-grid { grid-template-columns: 1.3fr 1fr; @apply gap-[8px]; }
+.devine-home .home-featured-list { @apply gap-[8px]; }
+.devine-home :is(.home-recent-grid, .home-developers-grid) { @apply gap-[8px]; }
+.devine-home .home-developer-card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); @apply items-stretch; }
+.devine-home .home-featured-grid .project-card--grid .explore-card-main { @apply pb-[10px]; }
 .devine-home .home-featured-grid .project-card--grid .explore-card-info { padding: 12px 0 8px; }
-.devine-home .home-featured-grid .project-card--grid .explore-card-heading { margin-top: 15px; }
-.devine-home .home-featured-grid .project-card--grid .explore-project-footer { margin-top: 10px; padding: 8px 0; }
+.devine-home .home-featured-grid .project-card--grid .explore-card-heading { @apply mt-[15px]; }
+.devine-home .home-featured-grid .project-card--grid .explore-project-footer { @apply mt-[10px]; padding: 8px 0; }
 
 /* Compact cards keep 16px padding; their detached thumbnails use an 8px radius. */
 .devine-home .home-project-card .home-card-open {
-  display: grid;
+  @apply grid;
   grid-template-columns: 88px minmax(0, 1fr);
   align-items: start;
-  gap: 16px;
+  @apply gap-[16px];
   padding: 16px;
-  min-height: 160px;
+  @apply min-h-[160px];
 }
 .devine-home .home-project-art {
-  width: 88px;
-  height: 88px;
-  min-height: 0;
-  border-radius: 8px;
+  @apply w-[88px] h-[88px] min-h-[0] rounded-[8px];
   background: #111217;
   box-shadow: none;
 }
 .devine-home .home-project-art img { filter: brightness(.82) saturate(.85); }
 .devine-home .home-project-content {
-  display: flex;
-  flex-direction: column;
+  @apply flex flex-col;
   align-self: start;
-  gap: 16px;
-  width: 100%;
-  min-width: 0;
+  @apply gap-[16px] w-[100%] min-w-[0];
   padding: 0;
 }
 .devine-home :is(.home-project-summary, .home-project-details) {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 0;
+  @apply flex flex-col gap-[8px] min-w-[0];
 }
-.devine-home .home-project-summary { padding-right: 32px; }
+.devine-home .home-project-summary { @apply pr-[32px]; }
 .devine-home .home-project-content h3 {
   margin: 0;
   color: var(--home-card-title);
-  font-size: 18px;
+  @apply text-[18px];
   font-weight: 650;
   line-height: 24px;
   letter-spacing: -.025em;
@@ -89,8 +81,7 @@
 .devine-home .home-project-content p {
   margin: 0;
   color: var(--home-card-body);
-  font-size: 13px;
-  font-weight: 400;
+  @apply text-[13px] font-normal;
   line-height: 24px;
   word-break: keep-all;
   overflow-wrap: anywhere;
@@ -101,123 +92,110 @@
   -webkit-line-clamp: 2;
   overflow: hidden;
 }
-.devine-home .home-project-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
+.devine-home .home-project-meta { @apply flex flex-wrap items-center; gap: 4px 16px; }
 .devine-home .home-project-recruiting { flex-basis: 100%; }
-.devine-home .home-project-recruiting { color: var(--home-card-body); font-size: 12px; line-height: 24px; word-break: keep-all; }
-.devine-home .home-project-conditions { display: inline-flex; align-items: center; gap: 8px; color: var(--home-card-meta); font-size: 12px; line-height: 24px; }
-.devine-home .home-project-conditions > span + span { display: inline-flex; align-items: center; gap: 8px; }
+.devine-home .home-project-recruiting { color: var(--home-card-body); @apply text-[12px]; line-height: 24px; word-break: keep-all; }
+.devine-home .home-project-conditions { @apply inline-flex items-center gap-[8px]; color: var(--home-card-meta); @apply text-[12px]; line-height: 24px; }
+.devine-home .home-project-conditions > span + span { @apply inline-flex items-center gap-[8px]; }
 .devine-home .home-project-conditions > span + span::before { content: ''; width: 2px; height: 2px; border-radius: 50%; background: currentColor; }
-.devine-home .home-tags { gap: 8px; }
+.devine-home .home-tags { @apply gap-[8px]; }
 .devine-home .home-tags span {
   padding: 0 8px;
-  border-radius: 8px;
+  @apply rounded-[8px];
   background: var(--home-card-chip);
   color: var(--home-card-meta);
-  font-size: 11px;
-  font-weight: 400;
+  @apply text-[11px] font-normal;
   line-height: 24px;
 }
-.devine-home .home-tech-stacks > div { gap: 8px; }
-.devine-home .home-tech-stacks img { height: 28px; }
-.devine-home .home-tech-stacks .Label1 { color: var(--home-card-meta); font-size: 12px; line-height: 16px; }
+.devine-home .home-tech-stacks > div { @apply gap-[8px]; }
+.devine-home .home-tech-stacks img { @apply h-[28px]; }
+.devine-home .home-tech-stacks .Label1 { color: var(--home-card-meta); @apply text-[12px]; line-height: 16px; }
 .home-preview-tech-stacks { margin: 16px 0; }
 .devine-home .home-project-posted {
   position: static;
   margin-left: auto;
   color: var(--home-card-meta);
-  font-size: 11px;
+  @apply text-[11px];
   line-height: 24px;
-  white-space: nowrap;
+  @apply whitespace-nowrap;
 }
-.devine-home .home-project-card.home-project-recent .home-card-open { min-height: 176px; }
+.devine-home .home-project-card.home-project-recent .home-card-open { @apply min-h-[176px]; }
 .devine-home .home-bookmark,
 .devine-home .home-project-featured .home-bookmark {
   top: 8px;
   right: 8px;
-  width: 40px;
-  height: 40px;
-  border-radius: 16px;
+  @apply w-[40px] h-[40px] rounded-[16px];
   background: transparent;
 }
 .devine-home .home-bookmark:hover { background: #9ea6ba09; }
 
 /* Inset media follows the outer curve: 20px card - 8px inset = 12px image. */
-.devine-home .home-project-featured { min-height: 0; }
+.devine-home .home-project-featured { @apply min-h-[0]; }
 .devine-home .home-project-featured .home-card-open,
 .devine-home .home-recommended-projects .home-project-card .home-card-open {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 0;
+  @apply flex flex-col items-stretch gap-[0];
   padding: 8px;
-  min-height: 352px;
+  @apply min-h-[352px];
 }
 .devine-home .home-project-featured .home-project-art {
   flex: 1;
-  width: 100%;
-  height: 192px;
-  min-height: 176px;
+  @apply w-[100%] h-[192px] min-h-[176px];
   max-height: none;
-  border-radius: 12px;
+  @apply rounded-[12px];
 }
 .devine-home .home-project-featured .home-project-content,
 .devine-home .home-recommended-projects .home-project-content {
   padding: 24px 16px 16px;
-  gap: 16px;
+  @apply gap-[16px];
 }
 .devine-home .home-project-featured .home-project-summary,
-.devine-home .home-recommended-projects .home-project-summary { padding-right: 0; }
-.devine-home .home-project-featured .home-project-content h3 { font-size: 28px; line-height: 32px; }
-.devine-home .home-project-featured .home-project-content p { font-size: 14px; }
-.devine-home .home-project-featured .home-project-meta { flex-direction: column; align-items: flex-start; }
+.devine-home .home-recommended-projects .home-project-summary { @apply pr-[0]; }
+.devine-home .home-project-featured .home-project-content h3 { @apply text-[28px]; line-height: 32px; }
+.devine-home .home-project-featured .home-project-content p { @apply text-[14px]; }
+.devine-home .home-project-featured .home-project-meta { @apply flex-col items-start; }
 .devine-home .home-project-featured .home-project-recruiting { flex-basis: auto; }
 .devine-home .home-project-featured .home-project-art img { filter: brightness(.9) saturate(.85); }
 .devine-home .home-recommended-projects .home-project-art {
   flex: none;
-  width: 100%;
+  @apply w-[100%];
   height: auto;
   aspect-ratio: 16 / 9;
-  min-height: 0;
-  border-radius: 12px;
+  @apply min-h-[0] rounded-[12px];
 }
-.devine-home .home-recommended-projects .home-project-content h3 { font-size: 20px; line-height: 24px; }
+.devine-home .home-recommended-projects .home-project-content h3 { @apply text-[20px]; line-height: 24px; }
 
 .devine-home .home-developer-card .home-card-open {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 16px;
+  @apply flex flex-col items-stretch gap-[16px];
   padding: 24px;
-  min-height: 288px;
+  @apply min-h-[288px];
 }
-.devine-home .home-developer-identity { display: flex; align-items: center; gap: 16px; min-height: 64px; padding-right: 24px; }
+.devine-home .home-developer-identity { @apply flex items-center gap-[16px] min-h-[64px] pr-[24px]; }
 .devine-home .home-developer-avatar {
   flex: 0 0 48px;
-  width: 48px;
-  height: 48px;
+  @apply w-[48px] h-[48px];
   margin: 0;
   border-radius: 50%;
   background: var(--home-card-chip);
   box-shadow: none;
 }
-.devine-home .home-developer-heading { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.devine-home .home-developer-heading { @apply flex flex-col gap-[8px] min-w-[0]; }
 .devine-home .home-developer-card h3 {
   margin: 0;
   color: var(--home-card-title);
-  font-size: 20px;
+  @apply text-[20px];
   font-weight: 650;
   line-height: 24px;
   letter-spacing: -.025em;
 }
-.devine-home .home-developer-role { color: var(--home-card-body); font-size: 12px; line-height: 16px; }
-.devine-home .home-developer-card .home-skills { margin: 0; gap: 8px; }
-.devine-home .home-skills span { padding: 0 10px; border-radius: 6px; background: var(--home-card-chip); color: var(--home-card-body); font-size: 12px; line-height: 28px; }
-.devine-home .home-recommendation { margin-top: auto; padding-top: 16px; border-top: 1px solid var(--home-card-border); }
-.devine-home .home-recommendation-label { gap: 8px; color: var(--home-card-meta); font-size: 11px; line-height: 16px; font-weight: 500; }
-.devine-home .home-recommendation-label small { padding: 0 4px; border: 0; border-radius: 4px; background: var(--home-card-chip); color: var(--home-card-meta); font-size: 10px; line-height: 16px; }
-.devine-home .home-recommendation ul { gap: 8px; margin: 8px 0 0; }
-.devine-home .home-recommendation li { color: var(--home-card-body); font-size: 12px; line-height: 24px; }
-.devine-home .home-developer-card p { color: var(--home-card-body); font-size: 13px; line-height: 24px; }
+.devine-home .home-developer-role { color: var(--home-card-body); @apply text-[12px]; line-height: 16px; }
+.devine-home .home-developer-card .home-skills { margin: 0; @apply gap-[8px]; }
+.devine-home .home-skills span { padding: 0 10px; @apply rounded-[6px]; background: var(--home-card-chip); color: var(--home-card-body); @apply text-[12px]; line-height: 28px; }
+.devine-home .home-recommendation { margin-top: auto; @apply pt-[16px]; border-top: 1px solid var(--home-card-border); }
+.devine-home .home-recommendation-label { @apply gap-[8px]; color: var(--home-card-meta); @apply text-[11px]; line-height: 16px; @apply font-medium; }
+.devine-home .home-recommendation-label small { padding: 0 4px; border: 0; @apply rounded-[4px]; background: var(--home-card-chip); color: var(--home-card-meta); @apply text-[10px]; line-height: 16px; }
+.devine-home .home-recommendation ul { @apply gap-[8px]; margin: 8px 0 0; }
+.devine-home .home-recommendation li { color: var(--home-card-body); @apply text-[12px]; line-height: 24px; }
+.devine-home .home-developer-card p { color: var(--home-card-body); @apply text-[13px]; line-height: 24px; }
 
 @media (max-width: 900px) {
   .devine-home .home-featured-grid { grid-template-columns: 1fr; }
@@ -241,7 +219,7 @@
 .devine-home .home-featured-grid { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
 .devine-home .home-featured-grid > *,
 .devine-home .home-featured-list,
-.devine-home .home-project-card { min-width: 0; }
+.devine-home .home-project-card { @apply min-w-[0]; }
 .devine-home .home-project-card {
   background-size: cover;
   background-position: center;
@@ -252,14 +230,14 @@
   pointer-events: none;
 }
 .devine-home .home-project-card .home-project-content {
-  border-radius: 10px;
+  @apply rounded-[10px];
   background: #20232edb;
   -webkit-backdrop-filter: blur(18px) saturate(110%);
   backdrop-filter: blur(18px) saturate(110%);
   box-shadow: inset 0 1px 0 #ffffff1a;
   padding: 10px 12px;
   width: auto;
-  min-width: 0;
+  @apply min-w-[0];
 }
 .devine-home .home-project-card .home-project-content h3 { color: #f6f7fb; }
 .devine-home .home-project-card .home-project-content p,
@@ -268,13 +246,13 @@
 .devine-home .home-project-card .home-project-posted,
 .devine-home .home-project-card .home-tech-stacks .Label1 { color: #bfc5d4; }
 .devine-home .home-project-card .home-tech-stacks img {
-  border-radius: 999px;
+  @apply rounded-[999px];
   background: #ffffff0d;
 }
 .devine-home .home-project-featured .home-project-content,
 .devine-home .home-recommended-projects .home-project-content {
   align-self: stretch;
-  width: 100%;
+  @apply w-[100%];
   padding: 24px 16px 16px;
   border-radius: 0 0 12px 12px;
 }
@@ -296,79 +274,66 @@
 .devine-home .home-featured-list .home-project-card .home-card-open,
 .devine-home .home-project-card.home-project-recent .home-card-open {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  justify-content: flex-end;
-  gap: 0;
-  height: 176px;
-  min-height: 176px;
+  @apply flex flex-col items-stretch justify-end gap-[0] h-[176px] min-h-[176px];
   padding: 0;
 }
 .devine-home .home-featured-list .home-project-art,
 .devine-home .home-project-recent .home-project-art {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
+  @apply w-[100%] h-[100%];
 }
 .devine-home .home-project-card .home-project-content {
   align-self: stretch;
-  width: 100%;
-  gap: 8px;
+  @apply w-[100%] gap-[8px];
   padding: 10px 16px 12px;
-  border-radius: 0;
+  @apply rounded-[0];
   background: #20232eb8;
   border-top: 1px solid #ffffff1a;
 }
-.devine-home .home-project-card .home-project-summary { gap: 2px; padding-right: 0; }
-.devine-home .home-project-card .home-project-summary > .home-project-domain-badge { align-self: flex-start; margin-bottom: 6px; }
-.devine-home .home-project-card .home-project-content h3 { font-size: 18px; line-height: 24px; }
+.devine-home .home-project-card .home-project-summary { @apply gap-[2px] pr-[0]; }
+.devine-home .home-project-card .home-project-summary > .home-project-domain-badge { align-self: flex-start; @apply mb-[6px]; }
+.devine-home .home-project-card .home-project-content h3 { @apply text-[18px]; line-height: 24px; }
 .devine-home .home-project-card .home-project-summary p {
   -webkit-line-clamp: 1;
-  font-size: 13px;
+  @apply text-[13px];
   line-height: 20px;
 }
 .devine-home .home-project-card .home-project-details {
   flex-direction: row;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
+  @apply flex-wrap items-center justify-between;
   gap: 4px 10px;
 }
-.devine-home .home-project-card .home-tech-stacks { order: -1; min-width: 0; }
-.devine-home .home-project-card .home-tech-stacks > div { gap: 6px; }
-.devine-home .home-project-card .home-tech-stacks img { height: 24px; }
+.devine-home .home-project-card .home-tech-stacks { order: -1; @apply min-w-[0]; }
+.devine-home .home-project-card .home-tech-stacks > div { @apply gap-[6px]; }
+.devine-home .home-project-card .home-tech-stacks img { @apply h-[24px]; }
 .devine-home .home-project-card .home-project-meta {
   flex-direction: row;
-  align-items: center;
-  flex-wrap: wrap;
+  @apply items-center flex-wrap;
   gap: 0 8px;
   margin-left: auto;
 }
 .devine-home .home-project-card .home-project-recruiting {
   flex-basis: auto;
-  font-size: 11px;
+  @apply text-[11px];
   line-height: 18px;
 }
-.devine-home .home-project-card .home-project-conditions { display: none; }
-.devine-home .home-project-card .home-project-posted { font-size: 11px; line-height: 18px; }
+.devine-home .home-project-card .home-project-conditions { @apply hidden; }
+.devine-home .home-project-card .home-project-posted { @apply text-[11px]; line-height: 18px; }
 .devine-home .home-project-featured .home-card-open {
   position: relative;
-  justify-content: flex-end;
+  @apply justify-end;
   padding: 0;
 }
 .devine-home .home-project-featured .home-project-art {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
-  min-height: 0;
+  @apply w-[100%] h-[100%] min-h-[0];
 }
 .devine-home .home-project-featured .home-project-content {
   padding: 14px 20px 16px;
 }
-.devine-home .home-project-featured .home-project-content h3 { font-size: 24px; line-height: 30px; }
+.devine-home .home-project-featured .home-project-content h3 { @apply text-[24px]; line-height: 30px; }
 .devine-home .home-recommended-projects .home-project-card .home-card-open { padding: 0; }
 .devine-home .home-recommended-projects .home-project-content { padding: 14px 16px 16px; }
 @media (max-width: 900px) {
@@ -403,38 +368,31 @@
 .devine-home .home-featured-grid .home-project-card,
 .devine-home .home-featured-grid .home-project-card:hover { background-size: 0; }
 .devine-home .home-featured-grid {
-  display: grid;
+  @apply grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
+  @apply gap-[8px];
 }
 .devine-home .home-featured-grid .home-project-card .home-card-open {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 0;
+  @apply flex flex-col items-stretch gap-[0];
   padding: 0;
-  min-height: 0;
-  height: 100%;
+  @apply min-h-[0] h-[100%];
 }
 .devine-home .home-featured-grid .home-project-art {
   position: relative;
   inset: auto;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  @apply flex items-center justify-center;
   flex: none;
-  width: 100%;
+  @apply w-[100%];
   height: auto;
-  min-height: 0;
+  @apply min-h-[0];
   aspect-ratio: 16 / 9;
   opacity: 1;
-  border-radius: 0;
+  @apply rounded-[0];
   background: transparent;
 }
 .devine-home .home-featured-grid .home-project-art img {
   position: static;
-  width: 80px;
-  height: 80px;
+  @apply w-[80px] h-[80px];
   max-width: 45%;
   max-height: 70%;
   object-fit: contain;
@@ -443,15 +401,13 @@
 }
 .devine-home .home-featured-grid .home-project-content {
   flex: 1;
-  width: 100%;
+  @apply w-[100%];
   padding: 12px 14px 14px;
 }
 .devine-home .home-featured-grid .home-project-details {
-  align-items: flex-start;
-  flex-direction: column;
-  gap: 8px;
+  @apply items-start flex-col gap-[8px];
 }
-.devine-home .home-featured-grid .home-project-meta { margin-left: 0; }
+.devine-home .home-featured-grid .home-project-meta { @apply ml-[0]; }
 @media (max-width: 760px) {
   .devine-home .home-featured-grid {
     grid-template-columns: repeat(4, minmax(240px, 1fr));
@@ -474,40 +430,27 @@
   background-size: 0;
 }
 .devine-home .home-recent-grid .home-project-card .home-card-open {
-  display: grid;
+  @apply grid;
   grid-template-columns: minmax(0, 3fr) minmax(0, 7fr);
-  align-items: stretch;
-  gap: 0;
-  height: 176px;
-  min-height: 176px;
+  @apply items-stretch gap-[0] h-[176px] min-h-[176px];
   padding: 0;
 }
 .devine-home .home-recent-grid .home-project-art {
   position: relative;
   inset: auto;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-  border-radius: 0;
+  @apply flex items-center justify-center w-[100%] h-[100%] min-h-[0] rounded-[0];
   opacity: 1;
 }
 .devine-home .home-recent-grid .home-project-art img {
   position: static;
-  width: 80px;
-  height: 80px;
+  @apply w-[80px] h-[80px];
   max-width: 65%;
   max-height: 65%;
   object-fit: contain;
 }
 .devine-home .home-recent-grid .home-project-content {
   align-self: stretch;
-  justify-content: center;
-  width: 100%;
-  height: 100%;
-  gap: 12px;
+  @apply justify-center w-[100%] h-[100%] gap-[12px];
   padding: 16px 48px 16px 18px;
   border-top: 0;
   border-left: 1px solid #ffffff12;
@@ -515,13 +458,10 @@
 }
 .devine-home .home-recent-grid .home-project-summary p { -webkit-line-clamp: 2; }
 .devine-home .home-recent-grid .home-project-details {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
+  @apply flex-col items-start gap-[8px];
 }
 .devine-home .home-recent-grid .home-project-meta {
-  width: 100%;
-  margin-left: 0;
+  @apply w-[100%] ml-[0];
 }
 .devine-home .home-recent-grid .home-project-posted { margin-left: auto; }
 @media (max-width: 480px) {
@@ -537,40 +477,33 @@
 /* Four compact developer cards; project recommendations keep their own layout. */
 .devine-home .home-developer-roster {
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
+  @apply gap-[8px];
 }
-.devine-home .home-developer-roster .home-developer-card { min-width: 0; }
+.devine-home .home-developer-roster .home-developer-card { @apply min-w-[0]; }
 .devine-home .home-developer-roster .home-developer-card .home-card-open {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 12px;
-  min-height: 232px;
+  @apply flex flex-col items-stretch gap-[12px] min-h-[232px];
   padding: 16px;
 }
 .devine-home .home-developer-roster .home-developer-identity {
-  gap: 10px;
-  min-height: 40px;
-  padding-right: 24px;
+  @apply gap-[10px] min-h-[40px] pr-[24px];
 }
 .devine-home .home-developer-roster .home-developer-avatar {
   flex: 0 0 40px;
-  width: 40px;
-  height: 40px;
+  @apply w-[40px] h-[40px];
 }
-.devine-home .home-developer-roster .home-developer-heading { gap: 4px; }
-.devine-home .home-developer-roster .home-developer-card h3 { font-size: 17px; line-height: 22px; }
-.devine-home .home-developer-roster .home-developer-role { font-size: 11px; line-height: 16px; }
-.devine-home .home-developer-roster .home-skills { gap: 5px; }
-.devine-home .home-developer-roster .home-skills span { padding: 0 8px; font-size: 11px; line-height: 24px; }
+.devine-home .home-developer-roster .home-developer-heading { @apply gap-[4px]; }
+.devine-home .home-developer-roster .home-developer-card h3 { @apply text-[17px]; line-height: 22px; }
+.devine-home .home-developer-roster .home-developer-role { @apply text-[11px]; line-height: 16px; }
+.devine-home .home-developer-roster .home-skills { @apply gap-[5px]; }
+.devine-home .home-developer-roster .home-skills span { padding: 0 8px; @apply text-[11px]; line-height: 24px; }
 .devine-home .home-developer-roster .home-developer-card p {
   max-width: none;
-  font-size: 12px;
+  @apply text-[12px];
   line-height: 20px;
 }
-.devine-home .home-developer-roster .home-recommendation { padding-top: 10px; }
-.devine-home .home-developer-roster .home-recommendation ul { gap: 4px; margin-top: 6px; }
-.devine-home .home-developer-roster .home-recommendation li { font-size: 11px; line-height: 18px; }
+.devine-home .home-developer-roster .home-recommendation { @apply pt-[10px]; }
+.devine-home .home-developer-roster .home-recommendation ul { @apply gap-[4px] mt-[6px]; }
+.devine-home .home-developer-roster .home-recommendation li { @apply text-[11px]; line-height: 18px; }
 @media (max-width: 1000px) {
   .devine-home .home-developer-roster { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -614,7 +547,7 @@
 .devine-home .home-featured-list,
 .devine-home .home-recent-grid,
 .devine-home .home-developers-grid {
-  gap: 10px;
+  @apply gap-[10px];
 }
 @media (max-width: 760px) {
   .devine-home > .home-editorial + .home-section,
@@ -627,109 +560,89 @@
   background-size: 0;
 }
 .devine-home .home-recommended-projects .home-project-card .home-card-open {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
+  @apply flex flex-col items-stretch;
   justify-content: flex-start;
-  gap: 0;
-  height: 100%;
-  min-height: 0;
+  @apply gap-[0] h-[100%] min-h-[0];
   padding: 0;
 }
 .devine-home .home-recommended-projects .home-project-art {
   position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  @apply flex items-center justify-center;
   flex: none;
-  width: 100%;
+  @apply w-[100%];
   height: auto;
-  min-height: 0;
+  @apply min-h-[0];
   aspect-ratio: 16 / 9;
-  border-radius: 0;
+  @apply rounded-[0];
   opacity: 1;
 }
 .devine-home .home-recommended-projects .home-project-art img {
   position: static;
-  width: 96px;
-  height: 96px;
+  @apply w-[96px] h-[96px];
   max-width: 45%;
   max-height: 70%;
   object-fit: contain;
 }
 .devine-home .home-recommended-projects .home-project-content {
   flex: 1;
-  width: 100%;
-  min-height: 148px;
+  @apply w-[100%] min-h-[148px];
   padding: 14px 16px;
-  border-radius: 0;
+  @apply rounded-[0];
 }
 .devine-home .home-recommended-projects .home-project-details {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
+  @apply flex-col items-start gap-[8px];
   margin-top: auto;
 }
 .devine-home .home-recommended-projects .home-project-meta {
-  width: 100%;
-  margin-left: 0;
+  @apply w-[100%] ml-[0];
 }
 .devine-home .home-recommended-projects .home-project-posted { margin-left: auto; }
 
 /* Domain badges reuse the existing project category badge tokens. */
 .devine-home .home-project-title-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-width: 0;
+  @apply flex items-center justify-between gap-[12px] min-w-[0];
 }
-.devine-home .home-project-title-row h3 { min-width: 0; }
+.devine-home .home-project-title-row h3 { @apply min-w-[0]; }
 .devine-home .home-project-domains {
-  display: flex;
-  flex-wrap: wrap;
+  @apply flex flex-wrap;
   order: -1;
-  gap: 6px;
+  @apply gap-[6px];
 }
 .devine-home .home-project-domains > span {
   padding: 3px 8px;
-  font-size: 11px;
+  @apply text-[11px];
   line-height: 18px;
 }
 .devine-home .home-project-match {
   flex-shrink: 0;
   color: #b9bdca;
-  font-size: 10px;
-  white-space: nowrap;
+  @apply text-[10px] whitespace-nowrap;
 }
-.devine-home .home-project-match strong { color: #a69bff; font-size: 16px; }
-.devine-home .home-project-fit { display: flex; flex-direction: column; gap: 10px; }
+.devine-home .home-project-match strong { color: #a69bff; @apply text-[16px]; }
+.devine-home .home-project-fit { @apply flex flex-col gap-[10px]; }
 .devine-home .home-project-fit progress {
-  display: block;
+  @apply block;
   appearance: none;
-  width: 100%;
-  height: 4px;
+  @apply w-[100%] h-[4px];
   overflow: hidden;
   border: 0;
-  border-radius: 999px;
+  @apply rounded-[999px];
   background: #343946;
   color: #9b8cf4;
 }
 .devine-home .home-project-fit progress::-webkit-progress-bar { background: #343946; border-radius: 999px; }
 .devine-home .home-project-fit progress::-webkit-progress-value { background: #9b8cf4; border-radius: 999px; }
 .devine-home .home-project-fit progress::-moz-progress-bar { background: #9b8cf4; border-radius: 999px; }
-.devine-home .home-project-card .home-project-fit p { color: #c0b8fa; font-size: 12px; line-height: 20px; }
-.devine-home .home-recommended-projects .home-project-content { gap: 12px; min-height: 176px; }
+.devine-home .home-project-card .home-project-fit p { color: #c0b8fa; @apply text-[12px]; line-height: 20px; }
+.devine-home .home-recommended-projects .home-project-content { @apply gap-[12px] min-h-[176px]; }
 .devine-home .home-recommended-projects .home-project-details {
   flex-direction: row;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
+  @apply flex-wrap items-center justify-between;
 }
 .devine-home .home-recommended-projects .home-project-meta { width: auto; margin-left: auto; }
 
-.devine-home .home-project-fit p { display: flex; align-items: flex-start; gap: 8px; }
-.devine-home .home-project-fit-check { flex: 0 0 12px; width: 12px; height: 12px; margin-top: 4px; color: #a69bff; }
+.devine-home .home-project-fit p { @apply flex items-start gap-[8px]; }
+.devine-home .home-project-fit-check { flex: 0 0 12px; @apply w-[12px] h-[12px] mt-[4px]; color: #a69bff; }
 .devine-home .home-project-fit-check path { stroke: currentColor; stroke-width: 1.8; }
 
 /* Bookmark icon without a surrounding tile. */
@@ -745,9 +658,7 @@
 
 
 .devine-home .home-section-heading-accent h2 {
-  display: flex;
-  align-items: center;
-  gap: 10px;
+  @apply flex items-center gap-[10px];
 }
 .devine-home .home-section-heading-accent h2::before {
   content: '';
@@ -757,7 +668,7 @@
   border-radius: 999px;
   background: var(--project-accent);
 }
-.devine-home .home-section-heading-accent > div > p { padding-left: 14px; }
+.devine-home .home-section-heading-accent > div > p { @apply pl-[14px]; }
 
 
 /* Project card treatment inspired by the supplied reference. */
@@ -773,36 +684,32 @@
   z-index: 1;
   top: 12px;
   left: 12px;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
+  @apply inline-flex items-center gap-[5px];
   padding: 4px 8px;
-  border-radius: 999px;
+  @apply rounded-[999px];
   background: #26332f;
   color: #9bd5b2;
-  font-size: 10px;
+  @apply text-[10px];
   font-weight: 650;
   line-height: 16px;
-  white-space: nowrap;
+  @apply whitespace-nowrap;
 }
 .devine-home .home-project-status > span {
-  width: 5px;
-  height: 5px;
+  @apply w-[5px] h-[5px];
   border-radius: 50%;
   background: #75c79a;
 }
-.devine-home .home-featured-grid .home-project-art img { width: 96px; height: 96px; }
+.devine-home .home-featured-grid .home-project-art img { @apply w-[96px] h-[96px]; }
 .devine-home .home-featured-grid .home-project-card .home-project-content {
   padding: 16px 18px 18px;
-  gap: 20px;
+  @apply gap-[20px];
   background: var(--surface-card);
 }
-.devine-home .home-featured-grid .home-project-card .home-project-content h3 { font-size: 21px; line-height: 27px; }
-.devine-home .home-featured-grid .home-project-card .home-project-summary p { font-size: 14px; }
+.devine-home .home-featured-grid .home-project-card .home-project-content h3 { @apply text-[21px]; line-height: 27px; }
+.devine-home .home-featured-grid .home-project-card .home-project-summary p { @apply text-[14px]; }
 .devine-home .home-featured-grid .home-project-card .home-project-details {
   flex-direction: row;
-  align-items: center;
-  gap: 12px;
+  @apply items-center gap-[12px];
 }
 .devine-home .home-featured-grid .home-project-domains { order: -1; }
 .devine-home .home-featured-grid .home-project-meta { margin-left: auto; }
@@ -811,16 +718,12 @@
 .devine-home .home-project-status-completed { background: #30343b; color: #b9c0ce; }
 .devine-home .home-project-status-completed > span { background: #9da7b8; }
 
-.devine-home .home-project-match { display: inline-flex; align-items: center; gap: 4px; }
+.devine-home .home-project-match { @apply inline-flex items-center gap-[4px]; }
 .devine-home .home-project-match-info {
   position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 16px;
-  height: 16px;
+  @apply inline-flex items-center justify-center w-[16px] h-[16px];
   color: #aeb4c4;
-  font-size: 13px;
+  @apply text-[13px];
   cursor: help;
 }
 .devine-home .home-project-match-tooltip {
@@ -832,11 +735,10 @@
   max-width: min(230px, 75vw);
   padding: 8px 10px;
   border: 1px solid #454b58;
-  border-radius: 8px;
+  @apply rounded-[8px];
   background: var(--surface-badge);
   color: #e7e9f0;
-  font-size: 11px;
-  font-weight: 400;
+  @apply text-[11px] font-normal;
   line-height: 1.5;
   white-space: normal;
   opacity: 0;
@@ -850,117 +752,95 @@
 }
 
 .devine-home .home-project-card .home-project-bottom-line {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  min-width: 0;
+  @apply flex items-center gap-[10px] w-[100%] min-w-[0];
 }
 .devine-home .home-project-domain-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
+  @apply inline-flex items-center gap-[4px];
   flex-shrink: 0;
   padding: 4px 8px;
-  border-radius: 7px;
+  @apply rounded-[7px];
   background: var(--surface-badge);
   color: #e3e6ef;
-  font-size: 11px;
+  @apply text-[11px];
   line-height: 16px;
-  font-weight: 600;
-  white-space: nowrap;
+  @apply font-semibold whitespace-nowrap;
 }
 .devine-home .home-project-member-count {
   color: #b6bfce;
-  font-size: 13px;
-  white-space: nowrap;
+  @apply text-[13px] whitespace-nowrap;
 }
 .devine-home .home-project-deadline {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
+  @apply flex flex-col items-end;
   flex: 1;
-  min-width: 62px;
-  padding-left: 10px;
+  @apply min-w-[62px] pl-[10px];
   border-left: 0;
-  white-space: nowrap;
+  @apply whitespace-nowrap;
 }
-.devine-home .home-project-deadline strong { color: #f07891; font-size: 16px; line-height: 20px; }
-.devine-home .home-project-deadline small { color: #b6bfce; font-size: 10px; line-height: 15px; }
-.devine-home .home-project-card .home-project-meta { display: none; }
-.devine-home .home-project-card .home-project-details { width: 100%; }
+.devine-home .home-project-deadline strong { color: #f07891; @apply text-[16px]; line-height: 20px; }
+.devine-home .home-project-deadline small { color: #b6bfce; @apply text-[10px]; line-height: 15px; }
+.devine-home .home-project-card .home-project-meta { @apply hidden; }
+.devine-home .home-project-card .home-project-details { @apply w-[100%]; }
 @media (max-width: 480px) {
   .devine-home .home-project-card .home-project-bottom-line { gap: 6px; }
   .devine-home .home-project-domain-badge { padding: 5px 7px; font-size: 10px; }
   .devine-home .home-project-member-count { font-size: 11px; }
 }
-.devine-home .home-project-member-count { display: inline-flex; align-items: center; gap: 5px; }
-.devine-home .home-project-member-count svg { width: 16px; height: 16px; }
+.devine-home .home-project-member-count { @apply inline-flex items-center gap-[5px]; }
+.devine-home .home-project-member-count svg { @apply w-[16px] h-[16px]; }
 
 /* Compact three-part footer from the reference card. */
-.devine-home .home-project-card .home-project-bottom-line { gap: 12px; }
+.devine-home .home-project-card .home-project-bottom-line { @apply gap-[12px]; }
 .devine-home .home-project-members {
-  display: flex;
+  @apply flex;
   flex: 1 1 94px;
-  flex-direction: column;
-  justify-content: center;
-  gap: 7px;
-  min-width: 68px;
+  @apply flex-col justify-center gap-[7px] min-w-[68px];
 }
-.devine-home .home-project-member-count { font-size: 13px; line-height: 17px; }
+.devine-home .home-project-member-count { @apply text-[13px]; line-height: 17px; }
 .devine-home .home-project-progress {
-  display: grid;
+  @apply grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
-  gap: 3px;
+  @apply gap-[3px];
   width: 85%;
-  height: 6px;
-  min-width: 0;
+  @apply h-[6px] min-w-[0];
 }
-.devine-home .home-project-progress > span { min-width: 0; border-radius: 999px; background: #363c48; }
+.devine-home .home-project-progress > span { @apply min-w-[0] rounded-[999px]; background: #363c48; }
 .devine-home .home-project-progress > span.is-filled { background: var(--project-progress); }
 .devine-home .home-project-deadline {
   flex: 0 0 78px;
-  min-height: 44px;
-  justify-content: center;
-  padding-left: 12px;
+  @apply min-h-[44px] justify-center pl-[12px];
 }
-.devine-home .home-project-deadline strong { font-size: 18px; line-height: 22px; }
-.devine-home .home-project-deadline small { font-size: 11px; line-height: 16px; }
+.devine-home .home-project-deadline strong { @apply text-[18px]; line-height: 22px; }
+.devine-home .home-project-deadline small { @apply text-[11px]; line-height: 16px; }
 .devine-home .home-featured-grid .home-project-card .home-bookmark {
   top: auto;
   bottom: 94px;
   right: 12px;
 }
 .devine-home .home-project-deadline strong { color: var(--project-accent); }
-.devine-home .home-project-card .home-project-deadline strong { font-size: 15px; line-height: 20px; }
+.devine-home .home-project-card .home-project-deadline strong { @apply text-[15px]; line-height: 20px; }
 
 /* Recent cards: consistent vertical rhythm and aligned footer columns. */
 .devine-home .home-recent-grid .home-project-content {
-  display: flex;
-  flex-direction: column;
+  @apply flex flex-col;
   justify-content: flex-start;
-  gap: 10px;
+  @apply gap-[10px];
   padding: 18px 20px;
 }
 .devine-home .home-recent-grid .home-project-details { margin-top: auto; }
 .devine-home .home-recent-grid .home-project-bottom-line {
-  display: grid;
+  @apply grid;
   grid-template-columns: auto minmax(75px, 1fr) auto;
-  align-items: center;
-  gap: 12px;
+  @apply items-center gap-[12px];
 }
 .devine-home .home-recent-grid .home-project-domain-badge { align-self: center; }
 .devine-home .home-recent-grid .home-project-members {
-  width: 100%;
-  min-width: 0;
+  @apply w-[100%] min-w-[0];
 }
 .devine-home .home-recent-grid .home-project-progress { width: min(100%, 120px); }
 .devine-home .home-recent-grid .home-project-deadline {
   flex: none;
-  min-width: 50px;
-  min-height: 0;
-  padding-left: 0;
+  @apply min-w-[50px] min-h-[0] pl-[0];
 }
 @media (max-width: 480px) {
   .devine-home .home-recent-grid .home-project-content { padding: 14px 12px; }
@@ -974,32 +854,25 @@
 .devine-home .home-recent-grid .home-project-content { padding: 18px 22px; }
 .devine-home .home-recent-grid .home-project-bottom-line {
   grid-template-columns: minmax(0, 1fr) 42px;
-  gap: 14px;
-  align-items: center;
+  @apply gap-[14px] items-center;
 }
 .devine-home .home-recent-grid .home-project-domain-badge {
   justify-self: start;
   width: fit-content;
-  max-width: 100%;
+  @apply max-w-[100%];
 }
 .devine-home .home-recent-grid .home-project-members {
-  display: grid;
+  @apply grid;
   grid-template-columns: 68px minmax(0, 1fr);
-  align-items: center;
-  gap: 9px;
-  width: 100%;
-  min-width: 0;
+  @apply items-center gap-[9px] w-[100%] min-w-[0];
 }
 .devine-home .home-recent-grid .home-project-member-count {
-  width: 68px;
-  min-width: 68px;
+  @apply w-[68px] min-w-[68px];
 }
 .devine-home .home-recent-grid .home-project-progress {
-  width: 100%;
-  max-width: 110px;
-  min-width: 0;
+  @apply w-[100%] max-w-[110px] min-w-[0];
 }
-.devine-home .home-recent-grid .home-project-deadline { min-width: 42px; }
+.devine-home .home-recent-grid .home-project-deadline { @apply min-w-[42px]; }
 @media (max-width: 1024px) {
   .devine-home .home-recent-grid .home-project-members {
     grid-template-columns: minmax(0, 1fr);
@@ -1022,7 +895,7 @@
   .devine-home .home-recent-grid .home-project-progress { max-width: 120px; }
 }
 
-.devine-home .home-recent-grid .home-project-content { padding-top: 18px; padding-bottom: 18px; }
+.devine-home .home-recent-grid .home-project-content { @apply pt-[18px] pb-[18px]; }
 @media (max-width: 480px) {
   .devine-home .home-recent-grid .home-project-content { padding-top: 34px; padding-bottom: 34px; }
 }
@@ -1030,52 +903,36 @@
 
 /* Standard project cards: segmented recruitment. */
 .devine-home .home-project-card:not(.home-project-recommended) .home-project-bottom-line {
-  display: grid;
+  @apply grid;
   grid-template-columns: minmax(0, 1fr) 96px;
-  align-items: stretch;
-  gap: 14px;
+  @apply items-stretch gap-[14px];
 }
 .devine-home .home-project-card:not(.home-project-recommended) .home-project-members {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  width: 100%;
-  min-width: 0;
-  gap: 7px;
+  @apply flex flex-col items-start justify-center w-[100%] min-w-[0] gap-[7px];
 }
 .devine-home .home-project-card:not(.home-project-recommended) .home-project-member-count {
   width: auto;
-  min-width: 0;
+  @apply min-w-[0];
   color: #b6bfce;
 }
 .devine-home .home-project-card:not(.home-project-recommended) .home-project-progress {
-  width: 100%;
-  max-width: 180px;
+  @apply w-[100%] max-w-[180px];
 }
 .devine-home .home-project-card:not(.home-project-recommended) .home-project-deadline {
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  min-width: 0;
-  min-height: 0;
-  padding-left: 14px;
+  @apply items-center justify-center gap-[3px] min-w-[0] min-h-[0] pl-[14px];
   border-left: 0;
 }
 .devine-home .home-project-card:not(.home-project-recommended) .home-project-deadline small {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
+  @apply inline-flex items-center gap-[4px];
   color: #b6bfce;
   line-height: 16px;
 }
 .devine-home .home-project-card:not(.home-project-recommended) .home-project-deadline small svg {
-  width: 14px;
-  height: 14px;
+  @apply w-[14px] h-[14px];
   flex: none;
 }
 .devine-home .home-project-card:not(.home-project-recommended) .home-project-deadline small svg path { fill: currentColor; }
-.devine-home .home-project-card:not(.home-project-recommended) .home-project-deadline strong { font-size: 20px; line-height: 24px; }
+.devine-home .home-project-card:not(.home-project-recommended) .home-project-deadline strong { @apply text-[20px]; line-height: 24px; }
 .devine-home .home-recent-grid .home-project-card .home-project-deadline small { transform: translateX(-4px); }
 .devine-home .home-recent-grid .home-project-card .home-project-content { background: var(--surface-card); }
 .devine-home .home-project-card:not(.home-project-recommended) .home-bookmark {
@@ -1083,4 +940,4 @@
   right: 12px;
   bottom: auto;
 }
-.devine-home .home-recent-grid .home-project-card .home-project-summary { padding-right: 40px; }
+.devine-home .home-recent-grid .home-project-card .home-project-summary { @apply pr-[40px]; }

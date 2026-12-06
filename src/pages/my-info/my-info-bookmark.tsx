@@ -17,7 +17,7 @@ import type { ProjectCardData } from '@components/cards/card-types';
 import { DOMAIN_OPTIONS, DOMAIN_REVERSE_MAP, type Domain } from '@constants/domain';
 import defaultProjectImage from '@assets/images/devine-symbol.png';
 import { useMockData } from '../../shared/config/data-mode';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 const API_BASE = import.meta.env.DEV ? '' : (import.meta.env.VITE_API_BASE_URL ?? '');
@@ -64,7 +64,6 @@ const MyInfoBookmark = ({ embedded = false }: { embedded?: boolean }) => {
   const [samplePreview, setSamplePreview] = useState<HomeProject | HomeDeveloper | null>(null);
   const bookmarkQuery = useBookmarks();
   const saveBookmark = useChangeBookmark();
-  const [developerProfiles, setDeveloperProfiles] = useState<Record<string, DeveloperProfile>>({});
   const projectBookmarks = (bookmarkQuery.data ?? []).filter(
     (item): item is typeof item & { targetId: number } => item.targetType === 'PROJECT' && item.targetId != null,
   );
@@ -76,6 +75,8 @@ const MyInfoBookmark = ({ embedded = false }: { embedded?: boolean }) => {
     queries: projectBookmarks.map(({ targetId }) => ({
       queryKey: ['bookmark-project-detail', userId, targetId],
       queryFn: async () => getProjectDetail(targetId, await getToken()),
+      enabled: activeTab === 'project',
+      staleTime: 60_000,
     })),
   });
   const projects = projectBookmarks.map((bookmark, index) => ({
@@ -87,47 +88,36 @@ const MyInfoBookmark = ({ embedded = false }: { embedded?: boolean }) => {
   );
   const error = !isSignedIn || (bookmarkQuery.isError && !bookmarkQuery.data);
 
-  useEffect(() => {
-    const nicknames = developers
-      .map((d) => d.targetNickname)
-      .filter((n): n is string => Boolean(n?.trim()));
-    if (nicknames.length === 0) {
-      setDeveloperProfiles({});
-      return;
-    }
-    let cancelled = false;
-    getToken().then((token) => {
-      Promise.all(
-        nicknames.map(async (nickname) => {
-          const [profileRes, techRes] = await Promise.all([
-            getMemberProfileByNickname(nickname, undefined, token),
-            getMemberTechStacks(nickname).catch(() => null),
-          ]);
-          return { nickname, profile: profileRes, techRes };
-        }),
-      ).then((rows) => {
-        if (cancelled) return;
-        const next: Record<string, DeveloperProfile> = {};
-        rows.forEach(({ nickname, profile, techRes }) => {
-          if (!nickname) return;
-          const techList = techRes?.result?.techstacks;
-          const techNames = Array.isArray(techList)
-            ? techList.map((item: { name?: string }) => item?.name ?? '').filter(Boolean)
-            : [];
-          next[nickname] = {
-            imageUrl: profile?.image ?? null,
-            body: profile?.body ?? null,
-            techstacks: techNames.length > 0 ? techNames : (profile?.techstacks ?? []),
-            domains: profile?.domains ?? [],
-          };
-        });
-        setDeveloperProfiles(next);
-      });
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [developers, getToken]);
+  const developerNicknames = [...new Set(developers.flatMap(({ targetNickname }) =>
+    targetNickname?.trim() ? [targetNickname] : [],
+  ))];
+  const developerDetails = useQueries({
+    queries: developerNicknames.map((nickname) => ({
+      queryKey: ['bookmark-developer-detail', userId, nickname],
+      enabled: activeTab === 'developer',
+      staleTime: 60_000,
+      queryFn: async (): Promise<DeveloperProfile> => {
+        const token = await getToken();
+        const [profile, techRes] = await Promise.all([
+          getMemberProfileByNickname(nickname, undefined, token),
+          getMemberTechStacks(nickname).catch(() => null),
+        ]);
+        const techList = techRes?.result?.techstacks;
+        const techNames = Array.isArray(techList)
+          ? techList.map((item: { name?: string }) => item.name ?? '').filter(Boolean)
+          : [];
+        return {
+          imageUrl: profile?.image ?? null,
+          body: profile?.body ?? null,
+          techstacks: techNames.length ? techNames : (profile?.techstacks ?? []),
+          domains: profile?.domains ?? [],
+        };
+      },
+    })),
+  });
+  const developerProfiles = new Map(developerNicknames.map((nickname, index) =>
+    [nickname, developerDetails[index].data] as const,
+  ));
 
   const removeBookmark = async (target: CreateBookmarkBody, bookmarkId: number) => {
     const token = await getToken();
@@ -184,7 +174,7 @@ const MyInfoBookmark = ({ embedded = false }: { embedded?: boolean }) => {
 
       {useMockData && activeTab === 'project' && visibleSamples.length > 0 && (
         <section className="bookmark-samples" aria-label="프로젝트 카드 예시">
-          <div className="bookmark-sample-list">
+          <div className="bookmark-sample-list grid gap-[14px]">
             {visibleSamples.map(project => (
               <ProjectCard
                 key={project.id}
@@ -203,7 +193,7 @@ const MyInfoBookmark = ({ embedded = false }: { embedded?: boolean }) => {
       )}
 
       {useMockData && activeTab === 'developer' && visibleSampleDevelopers.length > 0 && (
-        <div className="bookmark-sample-list">
+        <div className="bookmark-sample-list grid gap-[14px]">
           {visibleSampleDevelopers.map(developer => (
             <DeveloperCard
               key={developer.id}
@@ -222,9 +212,9 @@ const MyInfoBookmark = ({ embedded = false }: { embedded?: boolean }) => {
       )}
 
       {samplePreview && (
-        <div className="bookmark-preview-backdrop" onClick={() => setSamplePreview(null)}>
+        <div className="bookmark-preview-backdrop grid" onClick={() => setSamplePreview(null)}>
           <section className="bookmark-preview" role="dialog" aria-modal="true" aria-label={previewTitle} onClick={event => event.stopPropagation()}>
-            <button type="button" className="bookmark-preview-close" aria-label="닫기" onClick={() => setSamplePreview(null)}>×</button>
+            <button type="button" className="bookmark-preview-close text-[24px]" aria-label="닫기" onClick={() => setSamplePreview(null)}>×</button>
             <span>{projectPreview?.domain ?? developerPreview?.role}</span>
             <h2>{previewTitle}</h2>
             <p>{samplePreview.introduction}</p>
@@ -238,7 +228,7 @@ const MyInfoBookmark = ({ embedded = false }: { embedded?: boolean }) => {
       {error && <div role="alert" className="bookmark-load-error">실제 북마크를 불러오지 못했어요. <button type="button" onClick={() => void bookmarkQuery.refetch()}>다시 시도</button></div>}
 
       {!loading && !error && activeTab === 'project' && (
-        <div className="bookmark-sample-list">
+        <div className="bookmark-sample-list grid gap-[14px]">
           {visibleProjects.length === 0 ? (
             (!useMockData || visibleSamples.length === 0) && <p className="text-[18px] text-ui-600">{searchTerm ? '검색 결과가 없습니다.' : '저장한 프로젝트가 없습니다.'}</p>
           ) : (
@@ -297,14 +287,14 @@ const MyInfoBookmark = ({ embedded = false }: { embedded?: boolean }) => {
       )}
 
       {!loading && !error && activeTab === 'developer' && (
-        <div className="bookmark-sample-list">
+        <div className="bookmark-sample-list grid gap-[14px]">
           {visibleDevelopers.length === 0 ? (
             (!useMockData || visibleSampleDevelopers.length === 0) && <p className="text-[18px] text-ui-600">{searchTerm ? '검색 결과가 없습니다.' : '저장한 개발자가 없습니다.'}</p>
           ) : (
             visibleDevelopers.map(({ bookmarkId, targetId, targetNickname }) => {
               const nickname =
                 targetNickname ?? (targetId != null ? `회원 #${targetId}` : '알 수 없음');
-              const profile = targetNickname ? developerProfiles[targetNickname] : undefined;
+              const profile = targetNickname ? developerProfiles.get(targetNickname) : undefined;
               return (
                 <DeveloperCard
                   key={bookmarkId}

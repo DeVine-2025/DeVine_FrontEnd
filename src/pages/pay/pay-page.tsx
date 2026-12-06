@@ -38,12 +38,12 @@ const PayPage = () => {
         </p>
       </header>
 
-      <div className="grid items-start gap-[3.2rem] lg:max-2xl:gap-[24px] lg:grid-cols-[minmax(0,1.9fr)_minmax(32rem,0.8fr)]">
+      <div className="grid items-start gap-[3.2rem] lg:items-stretch lg:max-2xl:gap-[24px] lg:grid-cols-[minmax(0,1.9fr)_minmax(32rem,0.8fr)]">
         <ReportPreview />
 
         <aside
           aria-labelledby="pass-purchase-title"
-          className={`rounded-[1.8rem] border p-[2.4rem] max-[743px]:p-[1.8rem] lg:max-2xl:p-[18px] ${
+          className={`flex flex-col rounded-[1.8rem] border p-[2.4rem] max-[743px]:p-[1.8rem] lg:max-2xl:p-[18px] ${
             'border-[rgba(127,133,150,0.2)] bg-[rgba(28,30,35,0.82)]'
           }`}
         >
@@ -124,8 +124,8 @@ const PayPage = () => {
             토스페이로 결제할 수 있어요.
           </p>
 
-          <div className="mt-[2rem] lg:max-2xl:mt-[14px] border-t border-card-border pt-[1.4rem] text-center">
-            <p className="text-[1.2rem] font-medium text-[var(--ui-500)]">이용 및 환불 안내</p>
+          <div className="mt-[2rem] border-t border-card-border pt-[1.4rem] text-center lg:mt-auto lg:border-t-0 lg:pt-[2rem]">
+            <p className="text-[1.2rem] font-medium text-[var(--ui-500)] lg:border-t lg:border-card-border lg:pt-[1.4rem]">이용 및 환불 안내</p>
           </div>
         </aside>
       </div>

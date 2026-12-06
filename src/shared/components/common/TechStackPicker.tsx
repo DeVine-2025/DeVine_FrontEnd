@@ -16,6 +16,7 @@ type TechStackPickerProps = {
   description: string;
   position?: PositionKey;
   valueType?: 'key' | 'id';
+  applyLabel?: string;
 };
 
 const allTabs = Object.keys(TAB_LABEL) as PositionKey[];
@@ -29,6 +30,7 @@ export default function TechStackPicker({
   description,
   position,
   valueType = 'key',
+  applyLabel = '저장',
 }: TechStackPickerProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -77,11 +79,11 @@ export default function TechStackPicker({
       onCancel={(event) => { event.preventDefault(); onClose(); }}
       onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}
     >
-      <div className="tech-stack-picker-panel">
+      <div className="tech-stack-picker-panel flex flex-col">
         <header className="tech-stack-picker-header">
           <div>
-            <h2 id={titleId}>{title}</h2>
-            <p>{description}</p>
+            <h2 id={titleId} className="m-0 text-[20px] font-bold">{title}</h2>
+            <p className="m-0 mt-[5px] text-[13px] text-[var(--text-secondary)]">{description}</p>
           </div>
           <button className="tech-stack-picker-close" type="button" aria-label="닫기" onClick={onClose}>
             <X size={19} aria-hidden="true" />
@@ -111,7 +113,7 @@ export default function TechStackPicker({
             <p role="status">{term ? '검색 결과가 없어요.' : '이 분류에 기술 스택이 없어요.'}</p>
           ) : (
             <>
-              <div className="tech-stack-picker-bulk">
+              <div className="tech-stack-picker-bulk flex justify-end">
                 <button type="button" onClick={() => setValue(allVisibleSelected
                   ? value.filter((key) => !visibleKeys.has(key))
                   : [...new Set([...value, ...visibleKeys])])}>
@@ -122,10 +124,10 @@ export default function TechStackPicker({
               {visibleGroups.filter((group) => group.items.length > 0).map((group) => (
                 <section className="tech-stack-picker-group" key={group.key}>
                   <h3>{group.label}</h3>
-                  <div className="tech-stack-picker-options">
+                  <div className="tech-stack-picker-options flex flex-wrap gap-[7px]">
                     {group.items.map((item) => (
                       <button key={item.techstackId} type="button" aria-pressed={selected.has(toValue(item))} onClick={() => toggle(item)}>
-                        <span className="tech-stack-picker-icon" aria-hidden="true">
+                        <span className="tech-stack-picker-icon grid size-[15px] shrink-0 place-items-center text-[var(--text-secondary)]" aria-hidden="true">
                           <ExploreTechIcon name={item.name} />
                           <Layers size={14} />
                         </span>
@@ -142,7 +144,7 @@ export default function TechStackPicker({
         <footer className="tech-stack-picker-footer">
           <span aria-live="polite">{selected.size}개 선택</span>
           <button type="button" className="tech-stack-picker-reset" disabled={selected.size === 0} onClick={() => setValue([])}>초기화</button>
-          <button type="button" className="tech-stack-picker-save" onClick={() => { onApply(value); onClose(); }}>저장</button>
+          <button type="button" className="tech-stack-picker-save" onClick={() => { onApply(value); onClose(); }}>{applyLabel}</button>
         </footer>
       </div>
     </dialog>

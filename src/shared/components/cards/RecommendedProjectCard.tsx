@@ -22,7 +22,7 @@ function Bookmark({
 }) {
   return (
     <BookmarkButton
-      className="home-bookmark"
+      className="home-bookmark [position:absolute] [right:9px] [top:9px] [z-index:2] rounded-[6px] [padding:0] [color:#bfc5db] w-[30px] h-[30px]"
       aria-label={name}
       bookmarked={selected}
       onBookmarkChange={onToggle}
@@ -117,7 +117,7 @@ export default function RecommendedProjectCard({
           )}
           <img src={project.thumbnail} alt="" loading={featured ? 'eager' : 'lazy'} decoding="async" />
         </div>
-        <div className="home-project-content">
+        <div className="home-project-content min-w-[0] [align-self:center] [padding:12px_16px] flex flex-col gap-[8px]">
           <div className="home-project-summary">
             {project.domain && <DomainBadge className="home-project-domain-badge" domain={project.domain} />}
             <div className="home-project-title-row">
@@ -160,7 +160,7 @@ export default function RecommendedProjectCard({
                 <span>{project.duration}</span>
                 <span>{project.workMode}</span>
               </span>
-              {project.posted && <span className="home-project-posted">{project.posted}</span>}
+              {project.posted && <span className="home-project-posted [position:absolute] [top:17px] [right:46px] text-[12px] [color:var(--home-muted)]">{project.posted}</span>}
             </div>
           </div>
         </div>

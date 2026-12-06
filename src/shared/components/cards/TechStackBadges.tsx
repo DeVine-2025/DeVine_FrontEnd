@@ -52,7 +52,7 @@ export function getTechDisplayName(name: string) {
 }
 
 export default function TechStackBadges({ stacks }: { stacks: string[] }) {
-  return <div className="explore-tags">{stacks.map(name => {
-    return <span className="explore-tech-badge" key={name}><ExploreTechIcon name={name} /><span>{getTechDisplayName(name)}</span></span>;
+  return <div className="explore-tags flex flex-wrap gap-[5px]">{stacks.map(name => {
+    return <span className="explore-tech-badge inline-flex items-center gap-[5px] min-h-[24px] [padding:0_8px] rounded-[7px] [color:var(--text-main)] text-[11px] font-medium [line-height:1.2] whitespace-nowrap" key={name}><ExploreTechIcon name={name} /><span>{getTechDisplayName(name)}</span></span>;
   })}</div>;
 }

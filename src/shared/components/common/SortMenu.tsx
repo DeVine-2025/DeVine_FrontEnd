@@ -25,12 +25,12 @@ export default function SortMenu({ value, onChange, options, label = '정렬' }:
     return () => { document.removeEventListener('pointerdown', onOutsideClick); document.removeEventListener('keydown', onEscape); };
   }, [open]);
 
-  return <div ref={containerRef} className="shared-sort">
-    <button ref={triggerRef} type="button" className="shared-sort-trigger" aria-label={`${label}: ${selectedLabel}`} aria-expanded={open} aria-controls={menuId} onClick={() => setOpen(current => !current)}>
+  return <div ref={containerRef} className="shared-sort relative">
+    <button ref={triggerRef} type="button" className="shared-sort-trigger flex min-w-[98px] h-[var(--project-control-height)] cursor-pointer items-center justify-between gap-[12px] rounded-[8px] border border-[var(--project-divider)] bg-[color-mix(in_srgb,var(--surface-input)_50%,var(--surface-page))] px-[12px] text-[12px] text-[var(--text-main)] [&_svg]:size-[14px]" aria-label={`${label}: ${selectedLabel}`} aria-expanded={open} aria-controls={menuId} onClick={() => setOpen(current => !current)}>
       {selectedLabel}<ChevronIcon aria-hidden="true" />
     </button>
-    {open && <div id={menuId} className="shared-sort-menu" role="group" aria-label={`${label} 방식`}>
-      {options.map(option => <button type="button" key={option.value} aria-pressed={option.value === value} onClick={() => { onChange(option.value); setOpen(false); triggerRef.current?.focus(); }}>{option.label}{option.value === value && <span aria-hidden="true">✓</span>}</button>)}
+    {open && <div id={menuId} className="shared-sort-menu absolute top-[calc(100%+7px)] right-0 z-[20] min-w-[170px] rounded-[10px] border border-[var(--project-divider)] bg-[color-mix(in_srgb,var(--surface-card)_85%,var(--surface-page))] p-[5px]" role="group" aria-label={`${label} 방식`}>
+      {options.map(option => <button className="flex w-full cursor-pointer items-center justify-between gap-[16px] rounded-[6px] border-0 bg-transparent px-[12px] py-[10px] text-left text-[12px] text-[var(--text-secondary)]" type="button" key={option.value} aria-pressed={option.value === value} onClick={() => { onChange(option.value); setOpen(false); triggerRef.current?.focus(); }}>{option.label}{option.value === value && <span aria-hidden="true">✓</span>}</button>)}
     </div>}
   </div>;
 }
