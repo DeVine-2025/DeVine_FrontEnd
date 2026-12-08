@@ -164,7 +164,7 @@ export function FinalConfirmationStep({ reason, confirmed, busy, failed, onReaso
   confirmed: boolean;
   busy: boolean;
   failed: boolean;
-  onReason: (value?: WithdrawalReason) => void;
+  onReason: (value: WithdrawalReason) => void;
   onConfirm: (checked: boolean) => void;
 }) {
   return (
@@ -183,7 +183,6 @@ export function FinalConfirmationStep({ reason, confirmed, busy, failed, onReaso
             <span className="font-medium">{label}</span>
           </label>
         ))}
-        {reason && <button type="button" className={'justify-self-end text-[13px] underline ' + muted} onClick={() => onReason()}>선택 해제</button>}
       </fieldset>
       <div className="border-t border-[var(--project-divider)] pt-[16px]">
         <label className="flex min-h-[55px] cursor-pointer items-center gap-[14px] rounded-[10px] border border-[var(--project-control-border)] bg-[var(--surface-card)] px-[18px] font-semibold">
