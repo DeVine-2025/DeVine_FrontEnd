@@ -21,9 +21,8 @@ export async function requestPayment(params: RequestPaymentParams) {
   const storeId = import.meta.env.VITE_PORTONE_STORE_ID;
   if (!storeId) throw new Error('VITE_PORTONE_STORE_ID가 설정되지 않았습니다.');
 
-  const isTossPay = pgProvider === 'TOSS_PAYMENTS';
-  // 토스페이는 간편결제 수단을 직접 지정해 통합 결제창 대신 토스페이만 호출한다.
-  const payMethod = pgProvider === 'KAKAOPAY' || isTossPay ? 'EASY_PAY' : 'CARD';
+  const payMethod = pgProvider === 'KAKAOPAY' || pgProvider === 'TOSS_PAYMENTS' ? 'EASY_PAY' : 'CARD';
+  const easyPayProvider = import.meta.env.VITE_PORTONE_EASY_PAY_PROVIDER;
 
   const response = await PortOne.requestPayment({
     storeId,
@@ -33,17 +32,15 @@ export async function requestPayment(params: RequestPaymentParams) {
     totalAmount,
     currency: 'CURRENCY_KRW',
     payMethod,
+    ...(pgProvider === 'TOSS_PAYMENTS' && easyPayProvider === 'TOSSPAY' && {
+      easyPay: { easyPayProvider },
+    }),
     customData: {
       clerkId,
       orderName,
       items,
       ...(memberCouponId !== undefined && { memberCouponId }),
     },
-    ...(isTossPay && {
-      easyPay: {
-        easyPayProvider: 'TOSSPAY',
-      },
-    }),
   });
 
   // response.code가 있으면 결제 실패 또는 사용자 취소
