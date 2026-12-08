@@ -2,76 +2,47 @@ import { useState } from 'react';
 import { useUser } from '@clerk/clerk-react';
 import { getChannelKey } from '@apis/payment/payment';
 import { useCompletePayment } from '@apis/payment/payment-queries';
-import { requestPayment, type PgProvider } from '@apis/payment/requestPayment';
-const TICKET_PRODUCT_IDS: Record<1 | 3, number> = { 1: 4, 3: 5 };
-export function usePassPayment(
-  selectedUnitCount: 1 | 3,
-  orderQuantity: number,
-  expectedAmount: number,
-) {
+import { requestPayment } from '@apis/payment/requestPayment';
+
+export function usePassPayment(selectedUnitCount: 1 | 3, ticketProductId: number, orderQuantity: number, originalAmount: number) {
   const { mutateAsync: completePayment, isPending } = useCompletePayment();
   const { user, isLoaded: isUserLoaded } = useUser();
-  const [paymentError, setPaymentError] = useState<{ message: string; isCancel?: boolean } | null>(
-    null,
-  );
+  const [paymentError, setPaymentError] = useState<{ message: string; isCancel?: boolean } | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
-  const handleProceedPayment = async () => {
-    if (isProcessing) return;
 
-    if (!isUserLoaded) {
-      setPaymentError({ message: '사용자 정보를 확인 중입니다. 잠시 후 다시 시도해 주세요.' });
-      return;
-    }
-
-    if (!user?.id) {
-      setPaymentError({ message: '결제를 진행하려면 로그인이 필요합니다.' });
-      return;
+  const handleProceedPayment = async (coupon?: { memberCouponId: number; finalAmount: number }) => {
+    if (isProcessing) return false;
+    if (!isUserLoaded || !user?.id) {
+      setPaymentError({ message: isUserLoaded ? '결제를 진행하려면 로그인이 필요합니다.' : '사용자 정보를 확인 중입니다. 잠시 후 다시 시도해 주세요.' });
+      return false;
     }
 
     setIsProcessing(true);
     setPaymentError(null);
 
     try {
-      const pg: PgProvider = 'TOSS_PAYMENTS';
-      const { channelKey, pgProvider } = await getChannelKey(pg);
-
-      const paymentId = `payment_${Date.now()}`;
       const orderName = `이용권 ${selectedUnitCount}개 x${orderQuantity}`;
-      const items = [
-        { ticketProductId: TICKET_PRODUCT_IDS[selectedUnitCount], quantity: orderQuantity },
-      ];
+      const items = [{ ticketProductId, quantity: orderQuantity }];
+      const amount = coupon?.finalAmount ?? originalAmount;
+      const memberCouponId = coupon?.memberCouponId;
 
-      await requestPayment({
-        channelKey,
-        pgProvider,
-        paymentId,
-        orderName,
-        totalAmount: expectedAmount,
-        clerkId: user.id,
-        items,
-      });
-
-      await completePayment({
-        paymentId,
-        orderName,
-        amount: expectedAmount,
-        items,
-      });
+      if (coupon && amount === 0) {
+        await completePayment({ orderName, items, originalAmount, memberCouponId: coupon.memberCouponId });
+      } else {
+        const { channelKey, pgProvider } = await getChannelKey('TOSS_PAYMENTS');
+        const paymentId = `payment_${Date.now()}`;
+        await requestPayment({ channelKey, pgProvider, paymentId, orderName, totalAmount: amount, clerkId: user.id, items, memberCouponId });
+        await completePayment({ paymentId, orderName, amount, items, memberCouponId });
+      }
 
       window.alert('결제가 완료되었습니다.');
-      setPaymentError(null);
-    } catch (err: any) {
-      // PortOne V2에서 사용자 취소인 경우 (보통 code가 존재함)
-      const isCancel =
-        err.code === 'FAILURE_TYPE.PAYMENT_CANCELED' || err.message?.includes('취소');
-      const message = isCancel
-        ? '결제가 취소되었습니다.'
-        : err.message || '결제 중 오류가 발생했습니다.';
-
-      setPaymentError({
-        message,
-        isCancel: !!isCancel,
-      });
+      return true;
+    } catch (error) {
+      const code = error instanceof Error && 'code' in error ? error.code : undefined;
+      const message = error instanceof Error ? error.message : '';
+      const isCancel = code === 'FAILURE_TYPE.PAYMENT_CANCELED' || message.includes('취소');
+      setPaymentError({ message: isCancel ? '결제가 취소되었습니다.' : message || '결제 중 오류가 발생했습니다.', isCancel });
+      return false;
     } finally {
       setIsProcessing(false);
     }

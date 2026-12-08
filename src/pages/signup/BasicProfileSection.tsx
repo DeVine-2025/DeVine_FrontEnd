@@ -1,3 +1,4 @@
+import { UPLOAD_IMAGE_ACCEPT, isSupportedUploadImage, UPLOAD_IMAGE_FORMAT_ERROR } from '@apis/images';
 import { useEffect, useMemo, useState } from 'react';
 import ProfilePlaceholderIcon from '@assets/icons/profile-placeholder.svg?react';
 import { useAuth } from '@clerk/clerk-react';
@@ -97,6 +98,12 @@ const BasicProfileSection = ({ onNext, onBack, initialData, preview = false }: B
       setPreviewUrl(null);
       setImageUrl(null);
       setUploadError(null);
+      return;
+    }
+
+    if (!isSupportedUploadImage(file)) {
+      event.target.value = '';
+      setUploadError(UPLOAD_IMAGE_FORMAT_ERROR);
       return;
     }
 
@@ -209,7 +216,7 @@ const BasicProfileSection = ({ onNext, onBack, initialData, preview = false }: B
           <div className="flex min-h-[96px] items-center gap-4 rounded-[12px] border border-white/[0.12] bg-transparent px-5 py-3 sm:gap-5">
             <div className="relative h-[68px] w-[68px] shrink-0">
               {previewUrl ? <img src={previewUrl} alt="선택한 프로필" className="h-full w-full rounded-full object-cover" /> : <ProfilePlaceholderIcon className="h-full w-full [&_circle:first-child]:fill-[#292a35] [&_circle:first-child]:stroke-[#414251] [&_circle:nth-child(2)]:fill-[#686c79] [&_path]:fill-[#686c79]" aria-hidden="true" />}
-              <input id="profileImage" type="file" accept="image/*" className="peer sr-only" onChange={handleImageChange} />
+              <input id="profileImage" type="file" accept={UPLOAD_IMAGE_ACCEPT} className="peer sr-only" onChange={handleImageChange} />
               <label htmlFor="profileImage" aria-label="프로필 사진 업로드" className="absolute -bottom-1 -right-1 inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-[#55586a] bg-[#22232d] text-[#e4e2f0] transition-colors hover:text-white peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--project-accent)]"><Camera size={14} aria-hidden="true" /></label>
             </div>
             <div className="min-w-0 flex-1"><p className="text-[16px] font-semibold text-[#f0f0f5]">프로필 사진 추가</p><p className="mt-1 text-[13px] leading-[1.5] text-[#a9abc0]">선택 사항 · 나중에 변경할 수 있어요</p></div>

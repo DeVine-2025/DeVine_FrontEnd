@@ -148,7 +148,7 @@ const ProjectDetailPage = () => {
         {images.length > 0 && (
           <div className="grid min-w-0 gap-[12px] lg:col-start-1 lg:row-start-2">
             <button type="button" aria-label={project.title + ' 이미지 확대'} onClick={() => setImageLightboxIndex(selectedImage)}
-              className="relative grid h-[216px] w-full place-items-center overflow-hidden rounded-xl border border-[var(--project-divider)] bg-[var(--surface-image)] sm:h-[248px] lg:max-2xl:h-[clamp(208px,29svh,240px)]">
+              className="relative grid aspect-[2.4/1] w-full place-items-center overflow-hidden rounded-xl border border-[var(--project-divider)] bg-[var(--surface-image)]">
               <AnimatePresence initial={false}>
                 <motion.img
                   key={selectedImage}
@@ -160,7 +160,7 @@ const ProjectDetailPage = () => {
                   transition={{ duration: reduceMotion ? 0 : 0.3, ease: 'easeInOut' }}
                   className={images[selectedImage] === DevineDefaultImage
                     ? 'absolute w-[96px] object-contain'
-                    : 'absolute inset-0 h-full w-full min-h-0 object-cover'}
+                    : 'absolute inset-0 h-full w-full min-h-0 object-contain'}
                 />
               </AnimatePresence>
               {images.length > 1 && (

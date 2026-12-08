@@ -1,3 +1,4 @@
+import { UPLOAD_IMAGE_ACCEPT } from '@apis/images';
 import { DOMAIN_ICONS } from '@constants/domain-icons';
 import { useProfileEditForm } from './use-profile-edit-form';
 import TechStackChip from '@components/common/TechStackChip';
@@ -59,7 +60,7 @@ const MyInfoProfileEdit = () => {
                   <Camera size={18} aria-hidden="true" />
                 </button>
               </div>
-              <input ref={fileInputRef} type="file" accept="image/*" onChange={handleImageChange} hidden disabled={isUploadingImage} />
+              <input ref={fileInputRef} type="file" accept={UPLOAD_IMAGE_ACCEPT} onChange={handleImageChange} hidden disabled={isUploadingImage} />
             </div>
 
             <div className="profile-edit-fields grid gap-[14px] min-w-[0]">

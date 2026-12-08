@@ -5,9 +5,10 @@ import { useAuth, useUser } from '@clerk/clerk-react';
 import { useElasticUnderline } from '@hooks/useElasticUnderline';
 import { useAuthStore } from '@store/auth';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { BriefcaseBusiness, CodeXml, Ellipsis, LogOut, Paperclip } from 'lucide-react';
+import { BriefcaseBusiness, CodeXml, Ellipsis, LogOut, Paperclip, UserRoundX } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import MemberWithdrawalDialog from './member-withdrawal-dialog';
 
 const settingsSaveScope = { id: 'my-info-settings' };
 
@@ -25,6 +26,7 @@ const MyInfoSetting = () => {
   const [isOnSecond, setIsOnSecond] = useState<boolean>(false);
   const [activeTab, setActiveTab] = useState<string>('PM');
   const [loadingProvider, setLoadingProvider] = useState<'github' | 'google' | null>(null);
+  const [withdrawalOpen, setWithdrawalOpen] = useState(false);
   const tabs = [{ label: 'PM', Icon: BriefcaseBusiness }, { label: '개발자', Icon: CodeXml }];
   const { navRef: roleSelectorRef, indicatorRef: roleIndicatorRef } = useElasticUnderline(activeTab, 'button[aria-pressed=true]');
   const { user, isLoaded } = useUser();
@@ -240,8 +242,8 @@ const MyInfoSetting = () => {
         </div>
       </section>
 
-      <section className="my-info-settings-group" aria-labelledby="settings-session">
-        <h3 id="settings-session">로그인 세션</h3>
+      <section className="my-info-settings-group" aria-labelledby="settings-membership">
+        <h3 id="settings-membership">계정 관리</h3>
         <div className="my-info-settings-card">
           <div className="my-info-setting-row">
             <SettingMenu title="로그아웃" description="현재 기기에서 로그아웃합니다." />
@@ -249,9 +251,16 @@ const MyInfoSetting = () => {
               <LogOut size={16} aria-hidden="true" /> {logout.isPending ? '로그아웃 중…' : '로그아웃'}
             </button>
           </div>
+          <div className="my-info-setting-row">
+            <SettingMenu title="회원탈퇴" description="삭제되는 정보와 이용권 환불 가능 여부를 확인한 뒤 탈퇴할 수 있습니다." />
+            <button className="my-info-control my-info-logout" type="button" disabled={!userId || logout.isPending} onClick={() => setWithdrawalOpen(true)}>
+              <UserRoundX size={16} aria-hidden="true" /> 회원탈퇴
+            </button>
+          </div>
           {logout.isError && <p className="my-info-logout-error text-[13px]" role="alert">로그아웃에 실패했어요. 다시 시도해 주세요.</p>}
         </div>
       </section>
+      {withdrawalOpen && userId && <MemberWithdrawalDialog key={userId} onClose={() => setWithdrawalOpen(false)} />}
     </section>
   );
 };

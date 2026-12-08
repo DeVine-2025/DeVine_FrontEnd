@@ -19,8 +19,9 @@
 | 프로젝트 상세 /project/:projectId | src/pages/project-detail/project-detail-page.tsx, hooks/useProjectDetail.ts, sample-project-detail.ts |
 | 개발자 상세 | src/pages/developer-detail/ |
 | 내 프로필 /my-info, 편집 /profile-edit | src/pages/my-info/my-info-profile.tsx, my-info-profile-edit.tsx, use-profile-edit-form.ts |
+| 설정 /my-info/setting, 회원탈퇴 완료 /account/withdrawal-complete | src/pages/my-info/my-info-setting.tsx, member-withdrawal-dialog.tsx, member-withdrawal-complete-page.tsx; API는 src/shared/apis/myInfo/member-withdrawal.ts |
 | 지원 현황 /my-project/pm, /my-project/dev | src/pages/my-project/matching-view.tsx, pm/my-pm-page.tsx, developer/my-developer-page.tsx; UI는 src/shared/components/myProject/ |
-| 이용권 /pay | src/pages/pay/pay-page.tsx, use-pass-payment.ts, components/report-preview.tsx |
+| 이용권 /pay | src/pages/pay/pay-page.tsx, use-pass-payment.ts, components/report-preview.tsx; 쿠폰 API는 src/shared/apis/payment/coupons.ts |
 | 리포트 /report, /report/detail/:reportId | src/pages/report/report-page.tsx, report-detail-page.tsx; 렌더러는 src/shared/components/report/ |
 | 채팅 | src/shared/components/chat/FloatingChatWidget.tsx, chat-room-list.tsx, chat-message-list.tsx, use-chat-panel-geometry.ts |
 | 관리자 | src/admin/pages/, apis/, components/ |

@@ -1,3 +1,4 @@
+import { UPLOAD_IMAGE_ACCEPT } from '@apis/images';
 import TablerIconBold from '@assets/icons/create-project/tabler-icon-bold.svg?react';
 import TablerIconBoldHover from '@assets/icons/create-project/tabler-icon-bold-hover.svg?react';
 import TablerIconH1 from '@assets/icons/create-project/tabler-icon-h-1.svg?react';
@@ -201,7 +202,7 @@ export default function ProjectContentEditor({
         <input
           ref={editorImageInputRef}
           type="file"
-          accept="image/*"
+          accept={UPLOAD_IMAGE_ACCEPT}
           className="sr-only"
           onChange={async (e) => {
             const file = e.target.files?.[0];

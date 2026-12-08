@@ -1,4 +1,4 @@
-import { confirmImageUpload, createPresignedUrl } from '@apis/images';
+import { confirmImageUpload, createPresignedUrl, isSupportedUploadImage, UPLOAD_IMAGE_FORMAT_ERROR } from '@apis/images';
 import type { UpdateProfileRequest } from '@apis/myInfo/myInfo';
 import {
   addMyTechStacks,
@@ -219,9 +219,9 @@ export function useProfileEditForm() {
     const file = event.target.files?.[0];
     if (!file) return;
 
-    // 이미지 파일인지 확인
-    if (!file.type.startsWith('image/')) {
-      alert('이미지 파일만 선택할 수 있습니다.');
+    if (!isSupportedUploadImage(file)) {
+      event.target.value = '';
+      alert(UPLOAD_IMAGE_FORMAT_ERROR);
       return;
     }
 

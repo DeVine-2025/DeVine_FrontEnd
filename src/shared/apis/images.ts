@@ -1,6 +1,15 @@
 // 개발 시에는 상대 경로(/api) 사용 → Vite 프록시가 백엔드로 전달. 프로덕션에서는 VITE_API_BASE_URL 사용.
 const BASE_URL = import.meta.env.DEV ? '' : (import.meta.env.VITE_API_BASE_URL ?? '');
 
+const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+export const UPLOAD_IMAGE_ACCEPT = IMAGE_TYPES.join(',');
+export const UPLOAD_IMAGE_FORMAT_ERROR = 'JPG, JPEG, PNG, GIF, WebP 파일만 업로드할 수 있어요.';
+
+export function isSupportedUploadImage(file: File) {
+  return /\.(jpe?g|png|gif|webp)$/i.test(file.name) &&
+    (!file.type || IMAGE_TYPES.includes(file.type.toLowerCase()));
+}
+
 export type ImageType = 'PROFILE' | 'PROJECT';
 
 export type GetPresignedUrlBody = {
@@ -129,6 +138,7 @@ export async function confirmImageUpload(imageId: number, imageUrl: string, toke
 }
 
 export async function uploadProjectImage(file: File, token: string) {
+  if (!isSupportedUploadImage(file)) throw new Error(UPLOAD_IMAGE_FORMAT_ERROR);
   const image = await getPresignedUrl({ imageType: 'PROJECT', fileName: file.name }, token);
   const response = await fetch(image.presignedUrl, {
     method: 'PUT',

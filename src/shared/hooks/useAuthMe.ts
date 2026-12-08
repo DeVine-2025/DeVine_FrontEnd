@@ -8,10 +8,11 @@ export function useAuthMe() {
   return useQuery({
     queryKey: authMeQueryKey(userId),
     enabled: isLoaded && isSignedIn === true && Boolean(userId),
-    queryFn: async ({ signal }) => {
+    // Keep the shared request alive across a temporary observer unmount (including StrictMode).
+    queryFn: async () => {
       const token = await getToken();
       if (!token) throw new AuthMeError('로그인 인증을 확인하지 못했습니다. 다시 시도해 주세요.', 401);
-      return getAuthMe(token, signal);
+      return getAuthMe(token);
     },
     staleTime: 60_000,
     retry: (failureCount, error) => {

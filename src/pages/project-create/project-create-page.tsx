@@ -1,3 +1,4 @@
+import { UPLOAD_IMAGE_ACCEPT } from '@apis/images';
 import ProjectContentEditor from './project-content-editor';
 import { useProjectContentEditor } from './use-project-content-editor';
 import { getMyProjectsCacheKey } from '@utils/storage';
@@ -105,7 +106,7 @@ function ImageSlot({
       <input
         id={inputId}
         type="file"
-        accept="image/*"
+        accept={UPLOAD_IMAGE_ACCEPT}
         className="sr-only"
         onChange={onChange}
         disabled={loading}

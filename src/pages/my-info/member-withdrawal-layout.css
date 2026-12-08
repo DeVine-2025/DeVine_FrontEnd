@@ -1,0 +1,10 @@
+.withdrawal-horizon .horizon-background {
+  top: 26%;
+  z-index: 0;
+  height: 100%;
+}
+
+@keyframes withdrawal-step-enter {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}

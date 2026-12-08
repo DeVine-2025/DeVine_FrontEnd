@@ -12,7 +12,13 @@ export interface PaymentCompleteRequest {
   orderName: string;
   amount: number;
   items: Array<{ ticketProductId: number; quantity: number }>;
+  memberCouponId?: number;
 }
+
+export type FreePaymentRequest = Pick<PaymentCompleteRequest, 'orderName' | 'items'> & {
+  originalAmount: number;
+  memberCouponId: number;
+};
 
 export interface MyCreditsResult {
   remainingCount: number;
@@ -28,6 +34,12 @@ export async function getChannelKey(pg: PgProvider) {
 
 export async function completePayment(body: PaymentCompleteRequest) {
   const { data } = await axiosInstance.post<ApiResponse<unknown>>('/api/v1/payments/complete', body);
+  return data.result;
+}
+
+export async function completeFreePayment(body: FreePaymentRequest) {
+  const { data } = await axiosInstance.post<ApiResponse>('/api/v1/payments/free', body);
+  if (!data.isSuccess) throw new Error(data.message);
   return data.result;
 }
 

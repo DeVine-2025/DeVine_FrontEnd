@@ -1,0 +1,96 @@
+.coupon-registration-dialog {
+  color-scheme: dark;
+  --coupon-surface: var(--surface-card);
+  --coupon-field: var(--surface-input);
+  --coupon-summary: var(--surface-badge);
+  --coupon-text: var(--text-main);
+  --coupon-secondary: var(--text-secondary);
+  --coupon-border: var(--project-control-border);
+  --coupon-accent: var(--project-accent);
+  --coupon-error: var(--form-error);
+  --coupon-positive: var(--positive-text);
+  --coupon-positive-bg: var(--positive-bg);
+  color: var(--coupon-text);
+  background: var(--coupon-surface);
+  border-color: var(--coupon-border);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .coupon-registration-dialog[open] {
+    animation: coupon-dialog-enter 230ms cubic-bezier(.22, 1, .36, 1) both;
+  }
+
+  .coupon-registration-dialog[open]::backdrop {
+    animation: coupon-backdrop-enter 200ms ease-out both;
+  }
+}
+
+@keyframes coupon-dialog-enter {
+  from { opacity: 0; transform: translateY(10px) scale(.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes coupon-backdrop-enter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-color-scheme: light) {
+  .coupon-registration-dialog {
+    color-scheme: light;
+    --coupon-surface: #fff;
+    --coupon-field: #f8f8fc;
+    --coupon-summary: #f1f0fa;
+    --coupon-text: #1b1d24;
+    --coupon-secondary: #53596a;
+    --coupon-border: #cdd0dd;
+    --coupon-accent: #4e49ff;
+    --coupon-error: #b4233a;
+    --coupon-positive: #17643a;
+    --coupon-positive-bg: #dfefe4;
+  }
+}
+
+.coupon-dialog-illustration {
+  filter: drop-shadow(0 4px 13px color-mix(in srgb, var(--coupon-accent) 32%, transparent));
+}
+
+.coupon-dialog-secondary { color: var(--coupon-secondary); }
+.coupon-dialog-accent { color: var(--coupon-accent); }
+.coupon-dialog-error { color: var(--coupon-error); }
+.coupon-dialog-summary { background: var(--coupon-summary); }
+.coupon-dialog-badge, .coupon-dialog-success {
+  color: var(--coupon-positive);
+  background: var(--coupon-positive-bg);
+}
+
+.coupon-dialog-close:hover { background: var(--coupon-summary); }
+.coupon-dialog-field {
+  background: var(--coupon-field);
+  border-color: var(--coupon-border);
+}
+.coupon-dialog-field:focus-within {
+  border-color: var(--coupon-accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--coupon-accent) 24%, transparent);
+}
+.coupon-dialog-field[data-invalid='true'] { border-color: var(--coupon-error); }
+.coupon-dialog-field[data-invalid='true']:focus-within {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--coupon-error) 24%, transparent);
+}
+
+.coupon-dialog-primary {
+  background: var(--project-accent);
+  color: #191824;
+  transition: background-color 200ms ease;
+}
+.coupon-dialog-primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--project-accent) 85%, white);
+}
+.coupon-dialog-primary:disabled { opacity: .55; }
+@media (prefers-reduced-motion: reduce) {
+  .coupon-dialog-primary { transition: none; }
+}
+.coupon-registration-dialog :is(button, select):focus-visible {
+  outline: 2px solid var(--coupon-accent);
+  outline-offset: 2px;
+}

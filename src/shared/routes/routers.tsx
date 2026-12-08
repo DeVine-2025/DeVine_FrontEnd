@@ -50,6 +50,10 @@ export const router = createBrowserRouter([
     element: <ServicePage />,
   },
   {
+    path: '/account/withdrawal-complete',
+    lazy: async () => ({ Component: (await import('../../pages/my-info/member-withdrawal-complete-page')).default }),
+  },
+  {
     element: <RootLayout />,
     children: [
       { index: true, element: <HomeEntry /> },

@@ -1,26 +1,79 @@
 import ReportPreview from './components/report-preview';
 import { usePassPayment } from './use-pass-payment';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
+import { useAuth } from '@clerk/clerk-react';
+import { skipToken, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ChevronRight, Ticket } from 'lucide-react';
+import { getCouponDiscount, getMyCoupons, type MemberCoupon } from '@apis/payment/coupons';
 import TossPayLogoDark from '@assets/icons/tosspay-logo-dark.png';
 import PassProductButton from './components/PassProductButton';
 import QuantityStepper from './components/QuantityStepper';
+import CouponRegistrationDialog from './components/coupon-registration-dialog';
 import './pay-page.css';
 
 const formatWon = (value: number) => `${Math.max(0, value).toLocaleString('ko-KR')}원`;
 const getPassUnitPrice = (unitCount: 1 | 3) => (unitCount === 1 ? 4900 : 9900);
 const MIN_PASS_ORDER_QUANTITY = 1;
 const MAX_PASS_ORDER_QUANTITY = 99;
-
+const TICKET_PRODUCT_IDS = { 1: 4, 3: 5 } as const;
 const PayPage = () => {
-
-
   const [selectedUnitCount, setSelectedUnitCount] = useState<1 | 3>(1);
   const [orderQuantity, setOrderQuantity] = useState<number>(MIN_PASS_ORDER_QUANTITY);
-  const selectedUnitPrice = useMemo(() => getPassUnitPrice(selectedUnitCount), [selectedUnitCount]);
-  const expectedAmount = selectedUnitPrice * orderQuantity;
-  const { handleProceedPayment, isProcessing, isPending, paymentError } = usePassPayment(selectedUnitCount, orderQuantity, expectedAmount);
+  const [couponOpen, setCouponOpen] = useState(false);
+  const [selection, setSelection] = useState<{ userId: string; couponId: number }>();
+  const { userId, isLoaded } = useAuth();
+  const queryClient = useQueryClient();
+  const ticketProductId = TICKET_PRODUCT_IDS[selectedUnitCount];
+  const originalAmount = getPassUnitPrice(selectedUnitCount) * orderQuantity;
+  const selectedCouponId = selection?.userId === userId ? selection?.couponId : undefined;
+  const couponListKey = ['payment', 'coupons', userId] as const;
+  const coupons = useQuery({
+    queryKey: couponListKey,
+    queryFn: ({ signal }) => getMyCoupons(signal),
+    enabled: couponOpen && Boolean(userId),
+    retry: false,
+  });
+  const usableCoupons = coupons.data?.filter((coupon) => coupon.isUsable) ?? [];
+  const discount = useQuery({
+    queryKey: ['payment', 'coupon-discount', userId, selectedCouponId, ticketProductId, originalAmount],
+    queryFn: selectedCouponId
+      ? ({ signal }) => getCouponDiscount(selectedCouponId, ticketProductId, originalAmount, signal)
+      : skipToken,
+    retry: false,
+  });
+  const finalAmount = discount.isSuccess ? discount.data.finalAmount : originalAmount;
+  const { handleProceedPayment, isProcessing, isPending, paymentError } = usePassPayment(
+    selectedUnitCount, ticketProductId, orderQuantity, originalAmount,
+  );
+  const paymentBusy = isProcessing || isPending;
+  const freeCheckout = selectedCouponId !== undefined && discount.isSuccess && finalAmount === 0;
+  const checkingCoupon = Boolean(selectedCouponId && (discount.isFetching || !discount.isSuccess));
+  const selectCoupon = (couponId?: number) => {
+    setSelection(userId && couponId ? { userId, couponId } : undefined);
+  };
+
+  const handleCouponRegistered = (coupon: MemberCoupon) => {
+    queryClient.setQueryData<MemberCoupon[]>(couponListKey, (list) => [
+      coupon,
+      ...(list ?? []).filter((item) => item.memberCouponId !== coupon.memberCouponId),
+    ]);
+    void queryClient.invalidateQueries({ queryKey: couponListKey });
+    if (coupon.isUsable && (coupon.applicableTicketProductId == null || coupon.applicableTicketProductId === ticketProductId)) {
+      selectCoupon(coupon.memberCouponId);
+    }
+  };
 
 
+  const checkout = async () => {
+    if (paymentBusy || couponOpen || checkingCoupon) return;
+    const appliedCoupon = selectedCouponId && discount.isSuccess
+      ? { memberCouponId: selectedCouponId, finalAmount: discount.data.finalAmount }
+      : undefined;
+    if (await handleProceedPayment(appliedCoupon) && appliedCoupon) {
+      setSelection(undefined);
+      await queryClient.invalidateQueries({ queryKey: couponListKey });
+    }
+  };
 
   return (
     <section className="mx-auto desktop-content w-[var(--desktop-content-width,100%)] max-w-[136rem] px-[2.4rem] pt-[4.8rem] pb-[8rem] lg:max-2xl:pt-[clamp(30px,4svh,44px)] lg:max-2xl:pb-[64px] max-[743px]:px-[1.6rem] max-[743px]:pt-[3.2rem]">
@@ -80,10 +133,36 @@ const PayPage = () => {
                 onIncrease={() => setOrderQuantity((prev) => Math.min(MAX_PASS_ORDER_QUANTITY, prev + 1))}
               />
             </div>
-            <div className="mt-[1.8rem] flex items-center justify-between gap-[1.2rem] border-t border-card-border pt-[1.8rem]">
+            <div className="mt-[1.4rem] border-y border-card-border pt-[8px] pb-[12px]">
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                aria-expanded={couponOpen}
+                aria-controls={couponOpen ? 'pay-coupon-dialog' : undefined}
+                disabled={paymentBusy}
+                onClick={() => setCouponOpen(true)}
+                className="flex min-h-[4.4rem] w-full items-center gap-[1.2rem] rounded-[8px] bg-[color-mix(in_srgb,var(--project-accent)_14%,transparent)] px-[14px] text-left text-[1.4rem] font-semibold text-card-title transition-colors hover:bg-[color-mix(in_srgb,var(--project-accent)_21%,transparent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--project-accent)] disabled:opacity-50"
+              >
+                <Ticket size={20} className="shrink-0 text-[var(--project-accent)]" aria-hidden="true" />
+                쿠폰 등록하기
+                <ChevronRight size={16} className="ml-auto shrink-0 text-[var(--text-secondary)]" aria-hidden="true" />
+              </button>
+            </div>
+            {selectedCouponId && discount.isError && (
+              <p role="alert" className="mt-[8px] text-[1.3rem] text-[var(--negative-text)]">
+                이 주문에 쿠폰을 적용하지 못했어요.{' '}
+                <button type="button" className="underline" onClick={() => setSelection(undefined)}>쿠폰 해제</button>
+              </p>
+            )}
+            {discount.isSuccess && selectedCouponId && (
+              <div className="mt-[1.2rem] flex justify-between gap-[1.2rem] text-[1.4rem] text-[var(--project-accent)]">
+                <span>쿠폰 할인</span><span>−{formatWon(discount.data.discountAmount)}</span>
+              </div>
+            )}
+            <div className="mt-[1.8rem] flex items-center justify-between gap-[1.2rem]">
               <span className="text-[1.4rem] text-card-title">총 결제 금액</span>
               <span className="text-[2.8rem] font-bold tracking-[-0.03em] text-card-title">
-                {formatWon(expectedAmount)}
+                {checkingCoupon && !discount.isError ? '확인 중…' : formatWon(finalAmount)}
               </span>
             </div>
           </div>
@@ -103,15 +182,15 @@ const PayPage = () => {
 
           <button
             type="button"
-            onClick={handleProceedPayment}
-            disabled={isProcessing || isPending}
-            aria-label={isProcessing || isPending ? '결제 처리 중' : '토스페이로 결제하기'}
+            onClick={() => void checkout()}
+            disabled={paymentBusy || checkingCoupon || couponOpen}
+            aria-label={paymentBusy ? '결제 처리 중' : freeCheckout ? '0원으로 이용권 받기' : '토스페이로 결제하기'}
             className={`mt-[1.8rem] flex h-[6rem] lg:max-2xl:h-[52px] w-full cursor-pointer items-center justify-center rounded-[1.2rem] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 ${
               'bg-white'
             }`}
           >
-            {isProcessing || isPending ? (
-              <span className="text-[1.5rem] font-semibold text-card-title">처리 중...</span>
+            {paymentBusy || freeCheckout ? (
+              <span className="text-[1.5rem] font-semibold text-[#17191f]">{paymentBusy ? '처리 중…' : '0원으로 이용권 받기'}</span>
             ) : (
               <img
                 src={TossPayLogoDark}
@@ -121,7 +200,7 @@ const PayPage = () => {
             )}
           </button>
           <p className="mt-[1rem] text-center text-[1.2rem] text-[var(--ui-500)]">
-            토스페이로 결제할 수 있어요.
+            {freeCheckout ? '쿠폰을 사용해 이용권을 받을 수 있어요.' : '토스페이로 결제할 수 있어요.'}
           </p>
 
           <div className="mt-[2rem] border-t border-card-border pt-[1.4rem] text-center lg:mt-auto lg:border-t-0 lg:pt-[2rem]">
@@ -129,6 +208,24 @@ const PayPage = () => {
           </div>
         </aside>
       </div>
+      {couponOpen && (
+        <CouponRegistrationDialog
+          key={userId ?? 'guest'}
+          signedIn={Boolean(userId)}
+          authReady={isLoaded}
+          ticketProductId={ticketProductId}
+          coupons={usableCoupons}
+          couponsLoading={coupons.isPending}
+          couponsFailed={coupons.isError}
+          selectedId={selectedCouponId}
+          discount={discount.isSuccess ? discount.data : undefined}
+          discountFailed={discount.isError}
+          onSelect={selectCoupon}
+          onRegistered={handleCouponRegistered}
+          onRetryCoupons={() => void coupons.refetch()}
+          onClose={() => setCouponOpen(false)}
+        />
+      )}
     </section>
   );
 };
