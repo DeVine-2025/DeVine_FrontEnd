@@ -7,7 +7,8 @@ export type AdminCouponCode = {
   usedCount: number;
 };
 
-export type AdminCouponDiscountType = 'FIXED_RATE' | 'FIXED_AMOUNT';
+/** TICKET: 결제 할인이 아니라 발급 또는 코드 등록 즉시 리포트 생성권을 지급하는 쿠폰 (discountValue = 지급 개수) */
+export type AdminCouponDiscountType = 'FIXED_RATE' | 'FIXED_AMOUNT' | 'TICKET';
 
 export type AdminCoupon = {
   couponId: number;

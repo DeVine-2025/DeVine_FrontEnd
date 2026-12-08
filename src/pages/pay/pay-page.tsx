@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import TossPayLogoDark from '@assets/icons/tosspay-logo-dark.png';
 import PassProductButton from './components/PassProductButton';
 import QuantityStepper from './components/QuantityStepper';
+import CouponCodeForm from './components/CouponCodeForm';
 import './pay-page.css';
 
 const formatWon = (value: number) => `${Math.max(0, value).toLocaleString('ko-KR')}원`;
@@ -123,6 +124,8 @@ const PayPage = () => {
           <p className="mt-[1rem] text-center text-[1.2rem] text-[var(--ui-500)]">
             토스페이로 결제할 수 있어요.
           </p>
+
+          <CouponCodeForm />
 
           <div className="mt-[2rem] border-t border-card-border pt-[1.4rem] text-center lg:mt-auto lg:border-t-0 lg:pt-[2rem]">
             <p className="text-[1.2rem] font-medium text-[var(--ui-500)] lg:border-t lg:border-card-border lg:pt-[1.4rem]">이용 및 환불 안내</p>

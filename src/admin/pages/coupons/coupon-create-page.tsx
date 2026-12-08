@@ -19,11 +19,13 @@ import {
 import { AdminPageTitle } from '../../components/common/admin-page-title';
 import { CouponIssueModal } from '../../components/coupon-issue-modal';
 
-const DISCOUNT_METHODS = ['정률', '정액'] as const;
+const DISCOUNT_METHODS = ['정률', '정액', '생성권 지급'] as const;
 const DISCOUNT_TYPE_BY_METHOD = {
   정률: 'FIXED_RATE',
   정액: 'FIXED_AMOUNT',
+  '생성권 지급': 'TICKET',
 } as const;
+const TICKET_COUNT_MAX = 100;
 
 type DiscountMethod = (typeof DISCOUNT_METHODS)[number];
 
@@ -138,6 +140,7 @@ function CouponForm({ couponId }: { couponId?: number }) {
   const [productId, setProductId] = useState('');
   const [discountMethod, setDiscountMethod] = useState<DiscountMethod>('정률');
   const [discountValue, setDiscountValue] = useState('');
+  const isTicket = discountMethod === '생성권 지급';
   const [startDate, setStartDate] = useState(() => new Date());
   const [endDate, setEndDate] = useState(() => {
     const nextMonth = new Date();
@@ -162,7 +165,13 @@ function CouponForm({ couponId }: { couponId?: number }) {
 
     setName(coupon.name);
     setProductId(coupon.applicableTicketProductId?.toString() ?? '');
-    setDiscountMethod(coupon.discountType === 'FIXED_AMOUNT' ? '정액' : '정률');
+    setDiscountMethod(
+      coupon.discountType === 'TICKET'
+        ? '생성권 지급'
+        : coupon.discountType === 'FIXED_AMOUNT'
+          ? '정액'
+          : '정률',
+    );
     setDiscountValue(coupon.discountValue.toString());
     setStartDate(new Date(coupon.validFrom));
     setEndDate(new Date(coupon.validUntil));
@@ -233,6 +242,10 @@ function CouponForm({ couponId }: { couponId?: number }) {
       setFormError('정률 할인 값은 100 이하로 입력해주세요.');
       return;
     }
+    if (!isEdit && isTicket && parsedDiscountValue > TICKET_COUNT_MAX) {
+      setFormError(`지급할 생성권 개수는 ${TICKET_COUNT_MAX}개 이하로 입력해주세요.`);
+      return;
+    }
     if (quantity.trim() !== '' && (!Number.isInteger(parsedQuantity) || parsedQuantity <= 0)) {
       setFormError('발급 수량 제한을 올바르게 입력해주세요.');
       return;
@@ -268,7 +281,7 @@ function CouponForm({ couponId }: { couponId?: number }) {
       name: name.trim(),
       discountType: DISCOUNT_TYPE_BY_METHOD[discountMethod],
       discountValue: parsedDiscountValue,
-      applicableTicketProductId: productId.trim() ? parsedProductId : null,
+      applicableTicketProductId: !isTicket && productId.trim() ? parsedProductId : null,
       validFrom,
       validUntil,
       totalIssueLimit: quantity.trim() ? parsedQuantity : null,
@@ -340,19 +353,22 @@ function CouponForm({ couponId }: { couponId?: number }) {
           <label className="flex flex-col gap-[12px]">
             <span className={FIELD_LABEL_CLASS}>적용 대상 상품 ID</span>
             <input
-              className={cn(INPUT_CLASS, isEdit && 'cursor-not-allowed bg-[var(--ui-100)]')}
-              disabled={isEdit}
+              className={cn(
+                INPUT_CLASS,
+                (isEdit || isTicket) && 'cursor-not-allowed bg-[var(--ui-100)]',
+              )}
+              disabled={isEdit || isTicket}
               inputMode="numeric"
               min="1"
               onChange={(event) => setProductId(event.target.value)}
-              placeholder="비우면 전체 상품에 적용"
+              placeholder={isTicket ? '생성권 지급 쿠폰은 상품을 지정하지 않아요' : '비우면 전체 상품에 적용'}
               type="number"
-              value={productId}
+              value={isTicket ? '' : productId}
             />
           </label>
 
           <label className="flex flex-col gap-[12px]">
-            <span className={FIELD_LABEL_CLASS}>할인 방식</span>
+            <span className={FIELD_LABEL_CLASS}>쿠폰 종류</span>
             <span className="relative block">
               <select
                 className={cn(
@@ -378,13 +394,18 @@ function CouponForm({ couponId }: { couponId?: number }) {
           </label>
 
           <label className="flex flex-col gap-[12px]">
-            <span className={FIELD_LABEL_CLASS}>할인 값</span>
+            <span className={FIELD_LABEL_CLASS}>{isTicket ? '지급할 생성권 개수' : '할인 값'}</span>
             <input
               className={cn(INPUT_CLASS, isEdit && 'cursor-not-allowed bg-[var(--ui-100)]')}
               disabled={isEdit}
+              max={isTicket ? TICKET_COUNT_MAX : undefined}
               min="1"
               onChange={(event) => setDiscountValue(event.target.value)}
-              placeholder="할인 값을 입력해주세요"
+              placeholder={
+                isTicket
+                  ? `발급 또는 코드 등록 즉시 지급돼요 (1~${TICKET_COUNT_MAX}개)`
+                  : '할인 값을 입력해주세요'
+              }
               required
               type="number"
               value={discountValue}
