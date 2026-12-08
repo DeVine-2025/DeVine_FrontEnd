@@ -21,8 +21,9 @@ export async function requestPayment(params: RequestPaymentParams) {
   const storeId = import.meta.env.VITE_PORTONE_STORE_ID;
   if (!storeId) throw new Error('VITE_PORTONE_STORE_ID가 설정되지 않았습니다.');
 
-  const isTossPay = pgProvider === 'TOSS_PAYMENTS';
-  const payMethod = pgProvider === 'KAKAOPAY' || isTossPay ? 'EASY_PAY' : 'CARD';
+  // TOSS_PAYMENTS로 받는 채널은 토스페이 V2(tosspay_v2) 채널이다.
+  // 채널 자체가 토스페이라 easyPay.easyPayProvider 없이 EASY_PAY로만 호출한다.
+  const payMethod = pgProvider === 'KAKAOPAY' || pgProvider === 'TOSS_PAYMENTS' ? 'EASY_PAY' : 'CARD';
 
   const response = await PortOne.requestPayment({
     storeId,
@@ -32,9 +33,6 @@ export async function requestPayment(params: RequestPaymentParams) {
     totalAmount,
     currency: 'CURRENCY_KRW',
     payMethod,
-    ...(isTossPay && {
-      easyPay: { easyPayProvider: 'TOSSPAY' },
-    }),
     customData: {
       clerkId,
       orderName,
