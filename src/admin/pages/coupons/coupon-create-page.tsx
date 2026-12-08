@@ -17,6 +17,7 @@ import {
   updateAdminCoupon,
 } from '../../apis/coupon';
 import { AdminPageTitle } from '../../components/common/admin-page-title';
+import { CouponCodeList } from '../../components/coupon-code-list';
 import { CouponIssueModal } from '../../components/coupon-issue-modal';
 
 const DISCOUNT_METHODS = ['정률', '정액', '생성권 지급'] as const;
@@ -483,6 +484,8 @@ function CouponForm({ couponId }: { couponId?: number }) {
               : '쿠폰 생성'}
         </button>
       </form>
+
+      {isEdit && couponDetailQuery.data && <CouponCodeList codes={couponDetailQuery.data.codes} />}
 
       {isIssueModalOpen && isEdit && couponDetailQuery.data && (
         <CouponIssueModal
