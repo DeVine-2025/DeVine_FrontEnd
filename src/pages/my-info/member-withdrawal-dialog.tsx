@@ -148,7 +148,8 @@ export default function MemberWithdrawalDialog({ onClose }: { onClose: () => voi
             {data && (
               <ol className="flex gap-[6px]" aria-label="회원탈퇴 진행 단계">
                 {steps.map((item, index) => (
-                  <li key={item} aria-current={index === currentIndex ? 'step' : undefined} className={'h-[7px] flex-1 rounded-full ' + (index <= currentIndex ? 'bg-[var(--project-accent)]' : 'bg-white/15')}>
+                  <li key={item} aria-current={index === currentIndex ? 'step' : undefined} className="relative h-[7px] flex-1 overflow-hidden rounded-full bg-white/15">
+                    <span aria-hidden="true" className={'absolute inset-0 origin-left rounded-full bg-[var(--project-accent)] motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-out ' + (index <= currentIndex ? 'scale-x-100' : 'scale-x-0')} />
                     <span className="sr-only">{headings[item]}</span>
                   </li>
                 ))}
