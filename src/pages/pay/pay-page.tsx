@@ -5,6 +5,7 @@ import { useAuth } from '@clerk/clerk-react';
 import { skipToken, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronRight, Ticket } from 'lucide-react';
 import { getCouponDiscount, getMyCoupons, type MemberCoupon } from '@apis/payment/coupons';
+import { ticketProductsQuery } from '@apis/payment/payment-queries';
 import TossPayLogoDark from '@assets/icons/tosspay-logo-dark.png';
 import PassProductButton from './components/PassProductButton';
 import QuantityStepper from './components/QuantityStepper';
@@ -12,10 +13,8 @@ import CouponRegistrationDialog from './components/coupon-registration-dialog';
 import './pay-page.css';
 
 const formatWon = (value: number) => `${Math.max(0, value).toLocaleString('ko-KR')}원`;
-const getPassUnitPrice = (unitCount: 1 | 3) => (unitCount === 1 ? 4900 : 9900);
 const MIN_PASS_ORDER_QUANTITY = 1;
 const MAX_PASS_ORDER_QUANTITY = 99;
-const TICKET_PRODUCT_IDS = { 1: 4, 3: 5 } as const;
 const PayPage = () => {
   const [selectedUnitCount, setSelectedUnitCount] = useState<1 | 3>(1);
   const [orderQuantity, setOrderQuantity] = useState<number>(MIN_PASS_ORDER_QUANTITY);
@@ -23,8 +22,16 @@ const PayPage = () => {
   const [selection, setSelection] = useState<{ userId: string; couponId: number }>();
   const { userId, isLoaded } = useAuth();
   const queryClient = useQueryClient();
-  const ticketProductId = TICKET_PRODUCT_IDS[selectedUnitCount];
-  const originalAmount = getPassUnitPrice(selectedUnitCount) * orderQuantity;
+  // 상품 ID와 가격은 백엔드 DB 기준. 제공 생성권 수(1, 3)로 상품을 고른다.
+  const products = useQuery(ticketProductsQuery(isLoaded && Boolean(userId)));
+  const findProduct = (unitCount: 1 | 3) => products.data?.find((product) => product.creditAmount === unitCount);
+  const singleProduct = findProduct(1);
+  const tripleProduct = findProduct(3);
+  const selectedProduct = selectedUnitCount === 1 ? singleProduct : tripleProduct;
+  const ticketProductId = selectedProduct?.id;
+  const originalAmount = (selectedProduct?.price ?? 0) * orderQuantity;
+  const productsLoading = Boolean(userId) && products.isPending;
+  const productUnavailable = Boolean(userId) && !productsLoading && !selectedProduct;
   const selectedCouponId = selection?.userId === userId ? selection?.couponId : undefined;
   const couponListKey = ['payment', 'coupons', userId] as const;
   const coupons = useQuery({
@@ -36,7 +43,7 @@ const PayPage = () => {
   const usableCoupons = coupons.data?.filter((coupon) => coupon.isUsable) ?? [];
   const discount = useQuery({
     queryKey: ['payment', 'coupon-discount', userId, selectedCouponId, ticketProductId, originalAmount],
-    queryFn: selectedCouponId
+    queryFn: selectedCouponId && ticketProductId !== undefined
       ? ({ signal }) => getCouponDiscount(selectedCouponId, ticketProductId, originalAmount, signal)
       : skipToken,
     retry: false,
@@ -65,7 +72,7 @@ const PayPage = () => {
 
 
   const checkout = async () => {
-    if (paymentBusy || couponOpen || checkingCoupon) return;
+    if (paymentBusy || couponOpen || checkingCoupon || productsLoading || productUnavailable) return;
     const appliedCoupon = selectedCouponId && discount.isSuccess
       ? { memberCouponId: selectedCouponId, finalAmount: discount.data.finalAmount }
       : undefined;
@@ -106,14 +113,18 @@ const PayPage = () => {
           <div className="flex flex-col gap-[1.2rem] lg:max-2xl:mt-[14px]" role="radiogroup" aria-label="이용권 선택">
             <PassProductButton
               unitCount={1}
-              unitPrice={getPassUnitPrice(1)}
+              unitPrice={singleProduct?.price}
+              singleUnitPrice={singleProduct?.price}
               selected={selectedUnitCount === 1}
+              disabled={Boolean(userId) && !productsLoading && !singleProduct}
               onClick={setSelectedUnitCount}
             />
             <PassProductButton
               unitCount={3}
-              unitPrice={getPassUnitPrice(3)}
+              unitPrice={tripleProduct?.price}
+              singleUnitPrice={singleProduct?.price}
               selected={selectedUnitCount === 3}
+              disabled={Boolean(userId) && !productsLoading && !tripleProduct}
               onClick={setSelectedUnitCount}
             />
           </div>
@@ -162,10 +173,21 @@ const PayPage = () => {
             <div className="mt-[1.8rem] flex items-center justify-between gap-[1.2rem]">
               <span className="text-[1.4rem] text-card-title">총 결제 금액</span>
               <span className="text-[2.8rem] font-bold tracking-[-0.03em] text-card-title">
-                {checkingCoupon && !discount.isError ? '확인 중…' : formatWon(finalAmount)}
+                {productsLoading || (checkingCoupon && !discount.isError)
+                  ? '확인 중…'
+                  : selectedProduct
+                    ? formatWon(finalAmount)
+                    : '-'}
               </span>
             </div>
           </div>
+
+          {products.isError || productUnavailable ? (
+            <p role="alert" className="mt-[1.2rem] text-[1.3rem] text-[var(--negative-text)]">
+              이용권 상품 정보를 불러오지 못했어요.{' '}
+              <button type="button" className="underline" onClick={() => void products.refetch()}>다시 시도</button>
+            </p>
+          ) : null}
 
           {paymentError ? (
             <div
@@ -183,7 +205,7 @@ const PayPage = () => {
           <button
             type="button"
             onClick={() => void checkout()}
-            disabled={paymentBusy || checkingCoupon || couponOpen}
+            disabled={paymentBusy || checkingCoupon || couponOpen || productsLoading || productUnavailable}
             aria-label={paymentBusy ? '결제 처리 중' : freeCheckout ? '0원으로 이용권 받기' : '토스페이로 결제하기'}
             className={`mt-[1.8rem] flex h-[6rem] lg:max-2xl:h-[52px] w-full cursor-pointer items-center justify-center rounded-[1.2rem] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 ${
               'bg-white'
