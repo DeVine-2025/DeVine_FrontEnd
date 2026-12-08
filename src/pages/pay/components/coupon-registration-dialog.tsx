@@ -13,7 +13,7 @@ const won = (amount: number) => amount.toLocaleString('ko-KR') + '원';
 type Props = {
   signedIn: boolean;
   authReady: boolean;
-  ticketProductId: number;
+  ticketProductId?: number;
   coupons: MemberCoupon[];
   couponsLoading: boolean;
   couponsFailed: boolean;

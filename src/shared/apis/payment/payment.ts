@@ -20,6 +20,13 @@ export type FreePaymentRequest = Pick<PaymentCompleteRequest, 'orderName' | 'ite
   memberCouponId: number;
 };
 
+export interface TicketProduct {
+  id: number;
+  name: string;
+  price: number;
+  creditAmount: number;
+}
+
 export interface MyCreditsResult {
   remainingCount: number;
 }
@@ -41,6 +48,14 @@ export async function completeFreePayment(body: FreePaymentRequest) {
   const { data } = await axiosInstance.post<ApiResponse>('/api/v1/payments/free', body);
   if (!data.isSuccess) throw new Error(data.message);
   return data.result;
+}
+
+export async function getTicketProducts(signal?: AbortSignal) {
+  const { data } = await axiosInstance.get<ApiResponse<{ products: TicketProduct[] }>>(
+    '/api/v1/tickets/products',
+    { signal },
+  );
+  return data.result?.products ?? [];
 }
 
 export async function getMyCredits() {

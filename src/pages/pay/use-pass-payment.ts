@@ -4,7 +4,12 @@ import { getChannelKey } from '@apis/payment/payment';
 import { useCompletePayment } from '@apis/payment/payment-queries';
 import { requestPayment } from '@apis/payment/requestPayment';
 
-export function usePassPayment(selectedUnitCount: 1 | 3, ticketProductId: number, orderQuantity: number, originalAmount: number) {
+export function usePassPayment(
+  selectedUnitCount: 1 | 3,
+  ticketProductId: number | undefined,
+  orderQuantity: number,
+  originalAmount: number,
+) {
   const { mutateAsync: completePayment, isPending } = useCompletePayment();
   const { user, isLoaded: isUserLoaded } = useUser();
   const [paymentError, setPaymentError] = useState<{ message: string; isCancel?: boolean } | null>(null);
@@ -14,6 +19,10 @@ export function usePassPayment(selectedUnitCount: 1 | 3, ticketProductId: number
     if (isProcessing) return false;
     if (!isUserLoaded || !user?.id) {
       setPaymentError({ message: isUserLoaded ? '결제를 진행하려면 로그인이 필요합니다.' : '사용자 정보를 확인 중입니다. 잠시 후 다시 시도해 주세요.' });
+      return false;
+    }
+    if (ticketProductId === undefined) {
+      setPaymentError({ message: '이용권 상품 정보를 불러오지 못했어요. 새로고침 후 다시 시도해 주세요.' });
       return false;
     }
 
