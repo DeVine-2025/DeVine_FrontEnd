@@ -21,8 +21,8 @@ export async function requestPayment(params: RequestPaymentParams) {
   const storeId = import.meta.env.VITE_PORTONE_STORE_ID;
   if (!storeId) throw new Error('VITE_PORTONE_STORE_ID가 설정되지 않았습니다.');
 
-  const payMethod = pgProvider === 'KAKAOPAY' || pgProvider === 'TOSS_PAYMENTS' ? 'EASY_PAY' : 'CARD';
-  const easyPayProvider = import.meta.env.VITE_PORTONE_EASY_PAY_PROVIDER;
+  const isTossPay = pgProvider === 'TOSS_PAYMENTS';
+  const payMethod = pgProvider === 'KAKAOPAY' || isTossPay ? 'EASY_PAY' : 'CARD';
 
   const response = await PortOne.requestPayment({
     storeId,
@@ -32,8 +32,8 @@ export async function requestPayment(params: RequestPaymentParams) {
     totalAmount,
     currency: 'CURRENCY_KRW',
     payMethod,
-    ...(pgProvider === 'TOSS_PAYMENTS' && easyPayProvider === 'TOSSPAY' && {
-      easyPay: { easyPayProvider },
+    ...(isTossPay && {
+      easyPay: { easyPayProvider: 'TOSSPAY' },
     }),
     customData: {
       clerkId,
