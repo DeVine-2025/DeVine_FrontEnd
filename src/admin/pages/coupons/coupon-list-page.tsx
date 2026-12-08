@@ -30,6 +30,9 @@ type CouponListRow = {
 const PAGE_SIZE = 10;
 
 const formatDiscount = (coupon: AdminCoupon) => {
+  if (coupon.discountType === 'TICKET') {
+    return `생성권 ${coupon.discountValue}개`;
+  }
   if (coupon.discountType === 'FIXED_RATE') {
     return `${coupon.discountValue}%`;
   }
